@@ -155,15 +155,9 @@ fun SubTasksProgressBar(modifier: Modifier = Modifier, subTasks: List<SubTask>) 
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
     ) {
-        val completed = remember {
-            subTasks.count { it.isCompleted }
-        }
+        val completed = subTasks.count { it.isCompleted }
         val total = subTasks.size
-        val progress by remember {
-            derivedStateOf {
-                completed.toFloat() / total.toFloat()
-            }
-        }
+        val progress = if (total > 0) completed.toFloat() / total else 0f
         val circleColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.2f)
         val progressColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f)
         Canvas(
