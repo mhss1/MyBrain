@@ -6,6 +6,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -13,17 +14,17 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -39,7 +40,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -55,21 +55,19 @@ import com.mhss.app.ui.bookmarks
 import com.mhss.app.ui.bookmarks_img
 import com.mhss.app.ui.components.PagingLoadState
 import com.mhss.app.ui.components.PagingPlaceholder
+import com.mhss.app.ui.components.common.CollectionSearchBar
 import com.mhss.app.ui.components.common.LiquidFloatingActionButton
 import com.mhss.app.ui.components.common.MyBrainAppBar
 import com.mhss.app.ui.components.isEmpty
 import com.mhss.app.ui.ic_add
-import com.mhss.app.ui.ic_search
-import com.mhss.app.ui.ic_settings_sliders
 import com.mhss.app.ui.invalid_url
 import com.mhss.app.ui.navigation.Screen
 import com.mhss.app.ui.no_bookmarks_message
 import com.mhss.app.ui.order_by
-import com.mhss.app.ui.search
+import com.mhss.app.ui.search_bookmarks
 import com.mhss.app.ui.snackbar.showSnackbar
 import com.mhss.app.ui.titleRes
 import com.mhss.app.ui.view_as
-import io.github.fletchmckee.liquid.liquefiable
 import io.github.fletchmckee.liquid.rememberLiquidState
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
@@ -88,6 +86,8 @@ fun BookmarksScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var orderSettingsVisible by remember { mutableStateOf(false) }
     val liquidState = rememberLiquidState()
+    val listState = rememberLazyListState()
+    val gridState = rememberLazyGridState()
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState)},
         topBar = {
@@ -108,100 +108,101 @@ fun BookmarksScreen(
     ) { paddingValues ->
         if (bookmarks.isEmpty)
             NoBookmarksMessage()
-        Column(Modifier.fillMaxSize().liquefiable(liquidState)) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(paddingValues),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                IconButton(onClick = { orderSettingsVisible = !orderSettingsVisible }) {
-                    Icon(
-                        modifier = Modifier.size(25.dp),
-                        painter = painterResource(Res.drawable.ic_settings_sliders),
-                        contentDescription = stringResource(Res.string.order_by)
-                    )
-                }
-                IconButton(onClick = {
-                    navController.navigate(Screen.BookmarkSearchScreen)
-                }) {
-                    Icon(
-                        modifier = Modifier.size(25.dp),
-                        painter = painterResource(Res.drawable.ic_search),
-                        contentDescription = stringResource(Res.string.search)
-                    )
-                }
-            }
-            AnimatedVisibility(visible = orderSettingsVisible) {
-                BookmarksSettingsSection(
-                    uiState.bookmarksSortOrder,
-                    uiState.bookmarksView,
-                    onOrderChange = {
-                        viewModel.onEvent(BookmarkEvent.UpdateOrder(it))
-                    },
-                    onViewChange = {
-                        viewModel.onEvent(BookmarkEvent.UpdateView(it))
-                    }
-                )
-            }
-            PagingLoadState(bookmarks)
-            if (uiState.bookmarksView == ItemView.LIST) {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(12.dp)
-                ) {
-                    items(bookmarks.itemCount, key = bookmarks.itemKey { it.id }) { index ->
-                        bookmarks[index]?.let { bookmark ->
-                            BookmarkItem(
-                                bookmark = bookmark,
-                                onClick = {
-                                    navController.navigate(
-                                        Screen.BookmarkDetailScreen(
-                                            bookmarkId = bookmark.id
-                                        )
-                                    )
+        Column(Modifier.fillMaxSize().padding(paddingValues)) {
+            CollectionSearchBar(
+                label = stringResource(Res.string.search_bookmarks),
+                filtersVisible = orderSettingsVisible,
+                liquidState = liquidState,
+                isScrolling = if (uiState.bookmarksView == ItemView.LIST) {
+                    listState.isScrollInProgress
+                } else {
+                    gridState.isScrollInProgress
+                },
+                onSearchClick = { navController.navigate(Screen.BookmarkSearchScreen) },
+                onFiltersClick = { orderSettingsVisible = !orderSettingsVisible },
+                modifier = Modifier.fillMaxSize()
+            ) { barTopPadding ->
+                val listTopPadding = if (orderSettingsVisible) 0.dp else barTopPadding
+                Column(Modifier.fillMaxSize()) {
+                    AnimatedVisibility(visible = orderSettingsVisible) {
+                        Box(Modifier.padding(top = barTopPadding)) {
+                            BookmarksSettingsSection(
+                                uiState.bookmarksSortOrder,
+                                uiState.bookmarksView,
+                                onOrderChange = {
+                                    viewModel.onEvent(BookmarkEvent.UpdateOrder(it))
                                 },
-                                onInvalidUrl = {
-                                    scope.launch {
-                                        snackbarHostState.showSnackbar(Res.string.invalid_url)
-                                    }
-                                },
-                                modifier = Modifier.animateItem()
+                                onViewChange = {
+                                    viewModel.onEvent(BookmarkEvent.UpdateView(it))
+                                }
                             )
-                        } ?: PagingPlaceholder()
+                        }
                     }
-                }
-            } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(150.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(12.dp)
-                ) {
-                    items(bookmarks.itemCount, key = bookmarks.itemKey { it.id }) { index ->
-                        bookmarks[index]?.let { bookmark ->
-                            key(bookmark.id) {
-                                BookmarkItem(
-                                    bookmark = bookmark,
-                                    onClick = {
-                                        navController.navigate(
-                                            Screen.BookmarkDetailScreen(
-                                                bookmarkId = bookmark.id
+                    Box(
+                        Modifier.padding(top = if (bookmarks.itemCount == 0 && !bookmarks.isEmpty && !orderSettingsVisible) barTopPadding else 0.dp)
+                    ) {
+                        PagingLoadState(bookmarks)
+                    }
+                    if (uiState.bookmarksView == ItemView.LIST) {
+                        LazyColumn(
+                            state = listState,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = listTopPadding + 8.dp, bottom = 96.dp)
+                        ) {
+                            items(bookmarks.itemCount, key = bookmarks.itemKey { it.id }) { index ->
+                                bookmarks[index]?.let { bookmark ->
+                                    BookmarkItem(
+                                        bookmark = bookmark,
+                                        onClick = {
+                                            navController.navigate(
+                                                Screen.BookmarkDetailScreen(
+                                                    bookmarkId = bookmark.id
+                                                )
                                             )
-                                        )
-                                    },
-                                    onInvalidUrl = {
-                                        scope.launch {
-                                            snackbarHostState.showSnackbar(Res.string.invalid_url)
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .animateItem()
-                                        .height(220.dp)
-                                )
+                                        },
+                                        onInvalidUrl = {
+                                            scope.launch {
+                                                snackbarHostState.showSnackbar(Res.string.invalid_url)
+                                            }
+                                        },
+                                        modifier = Modifier.animateItem()
+                                    )
+                                } ?: PagingPlaceholder()
                             }
-                        } ?: PagingPlaceholder()
+                        }
+                    } else {
+                        LazyVerticalGrid(
+                            state = gridState,
+                            columns = GridCells.Adaptive(150.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = listTopPadding + 8.dp, bottom = 96.dp)
+                        ) {
+                            items(bookmarks.itemCount, key = bookmarks.itemKey { it.id }) { index ->
+                                bookmarks[index]?.let { bookmark ->
+                                    key(bookmark.id) {
+                                        BookmarkItem(
+                                            bookmark = bookmark,
+                                            onClick = {
+                                                navController.navigate(
+                                                    Screen.BookmarkDetailScreen(
+                                                        bookmarkId = bookmark.id
+                                                    )
+                                                )
+                                            },
+                                            onInvalidUrl = {
+                                                scope.launch {
+                                                    snackbarHostState.showSnackbar(Res.string.invalid_url)
+                                                }
+                                            },
+                                            modifier = Modifier
+                                                .animateItem()
+                                                .heightIn(min = 220.dp)
+                                        )
+                                    }
+                                } ?: PagingPlaceholder()
+                            }
+                        }
                     }
                 }
             }
@@ -316,7 +317,7 @@ fun NoBookmarksMessage() {
         Text(
             text = stringResource(Res.string.no_bookmarks_message),
             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-            color = Color.Gray,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(12.dp))

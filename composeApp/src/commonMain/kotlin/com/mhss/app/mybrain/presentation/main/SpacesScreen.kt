@@ -14,6 +14,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
@@ -53,6 +54,7 @@ import org.jetbrains.compose.resources.stringResource
 fun SpacesScreen(
     navController: NavHostController,
     pairedDevices: List<PairedDevice> = emptyList(),
+    bottomContentPadding: Dp = 0.dp,
 ) {
 
     Scaffold(
@@ -70,47 +72,47 @@ fun SpacesScreen(
             )
         }
     ) { paddingValues ->
-        val surfaceVariant = MaterialTheme.colorScheme.surfaceVariant
+        val surfaceVariant = MaterialTheme.colorScheme.surfaceContainerLow
         LazyVerticalGrid(
             columns = GridCells.Adaptive(140.dp),
             modifier = Modifier.padding(paddingValues).testTag(NavigationTestTags.SPACES_GRID),
             contentPadding = PaddingValues(
-                top = 10.dp,
-                bottom = 32.dp,
-                start = 10.dp,
-                end = 10.dp
+                top = 14.dp,
+                bottom = bottomContentPadding + 22.dp,
+                start = 16.dp,
+                end = 16.dp
             ),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(spaces) { (title, image, color, screen, testTag) ->
                 SpaceCard(
                     title = stringResource(title),
                     image = image,
+                    modifier = Modifier.testTag(testTag),
                     onClick = {
                         navController.navigate(screen)
                     },
-                    contentModifier = Modifier.testTag(testTag).singleGradientBackground(
+                    contentModifier = Modifier.singleGradientBackground(
                         gradientColor = color,
-                        background = MaterialTheme.colorScheme.surfaceVariant,
-                        backgroundAlpha = 0.35f,
+                        background = MaterialTheme.colorScheme.surfaceContainerLow,
+                        backgroundAlpha = 0.55f,
                     )
                 )
             }
             item {
                 SpaceCard(
-                    modifier = Modifier,
+                    modifier = Modifier.testTag(NavigationTestTags.OPEN_ASSISTANT),
                     title = stringResource(Res.string.assistant),
                     image = Res.drawable.ai_chat_img,
                     onClick = {
                         navController.navigate(Screen.AssistantScreen)
                     },
                     contentModifier = Modifier
-                        .testTag(NavigationTestTags.OPEN_ASSISTANT)
                         .drawBehind {
                             drawAiGradientRadials(
                                 background = surfaceVariant,
-                                backgroundAlpha = 0.4f
+                                backgroundAlpha = 0.55f
                             )
                         }
                 )

@@ -1,11 +1,14 @@
 package com.mhss.app.mybrain.presentation.main.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Card
@@ -13,10 +16,9 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.mhss.app.ui.Res
@@ -25,6 +27,7 @@ import com.mhss.app.ui.notes_img
 import com.mhss.app.ui.preview.BasePreview
 import com.mhss.app.ui.theme.Blue
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 import sv.lib.squircleshape.CornerSmoothing
 import sv.lib.squircleshape.SquircleShape
 
@@ -37,41 +40,35 @@ fun SpaceCard(
     onClick: () -> Unit = {}
 ) {
     Card(
+        onClick = onClick,
         modifier = modifier,
-        shape = SquircleShape(
-            48.dp,
-            CornerSmoothing.Medium
-        ),
-        elevation = CardDefaults.elevatedCardElevation(
-            8.dp
-        ),
+        shape = SquircleShape(40.dp, CornerSmoothing.Medium),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
         colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         )
     ) {
         Column(
-            contentModifier
-                .clickable { onClick() }
-
-                .aspectRatio(1.0f)
-                .padding(18.dp),
+            modifier = contentModifier
+                .fillMaxWidth()
+                .heightIn(min = 164.dp)
+                .padding(20.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
+            Image(
+                modifier = Modifier.size(48.dp),
+                painter = painterResource(image),
+                contentDescription = null
+            )
+            Spacer(Modifier.height(28.dp))
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.SemiBold
-                )
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
-            Image(
-                modifier = Modifier
-                    .size(70.dp)
-                    .align(Alignment.End),
-                painter = painterResource(image),
-                contentDescription = title
-            )
-
         }
     }
 }
@@ -86,8 +83,8 @@ fun SpaceCardPreview() {
                 image = Res.drawable.notes_img,
                 contentModifier = Modifier.singleGradientBackground(
                     gradientColor = Blue,
-                    background = MaterialTheme.colorScheme.surfaceVariant,
-                    backgroundAlpha = 0.35f,
+                    background = MaterialTheme.colorScheme.surfaceContainerLow,
+                    backgroundAlpha = 0.5f,
                 )
             )
         }
@@ -104,8 +101,8 @@ fun SpaceCardPreviewDark() {
                 image = Res.drawable.notes_img,
                 contentModifier = Modifier.singleGradientBackground(
                     gradientColor = Blue,
-                    background = MaterialTheme.colorScheme.surfaceVariant,
-                    backgroundAlpha = 0.35f,
+                    background = MaterialTheme.colorScheme.surfaceContainerLow,
+                    backgroundAlpha = 0.5f,
                 )
             )
         }

@@ -27,6 +27,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
@@ -108,14 +109,15 @@ import com.mhss.app.ui.toAppFont
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.viewmodel.koinViewModel
 import org.jetbrains.compose.resources.stringResource as cmpStringResource
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun SettingsScreen(
     navController: NavHostController,
     appLockManager: AppLockManager,
     viewModel: SettingsViewModel = koinViewModel(),
+    bottomContentPadding: Dp = 0.dp,
 ) {
     val snackbarHostState = remember {
         SnackbarHostState()
@@ -125,7 +127,11 @@ fun SettingsScreen(
     }
     val scope = rememberCoroutineScope()
     Scaffold(
-        snackbarHost = { LocalisedSnackbarHost(snackbarHostState) },
+        snackbarHost = {
+            Box(Modifier.padding(bottom = bottomContentPadding)) {
+                LocalisedSnackbarHost(snackbarHostState)
+            }
+        },
         topBar = {
             MyBrainAppBar(stringResource(Res.string.settings))
         }
@@ -134,7 +140,7 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(paddingValues),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = bottomContentPadding + 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item {

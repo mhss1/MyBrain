@@ -356,4 +356,6 @@
     <string name="pair_device_confirmation_message">Only continue if you trust this pairing request. Pairing grants the device access to your synchronized data.\n\nAddress: %1$s</string>
     <string name="delete_device_confirmation_title">Delete device?</string>
     <string name="delete_device_confirmation_message">Are you sure you want to delete "%1$s"? This will stop all synchronization with it.</string>
+    <string name="note_word_count">Words: %1$s</string>
+    <string name="bookmark_description_hint">Add a note about this link</string>
 </resources>

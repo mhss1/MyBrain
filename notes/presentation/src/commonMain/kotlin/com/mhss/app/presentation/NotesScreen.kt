@@ -42,7 +42,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -79,6 +78,7 @@ import com.mhss.app.ui.add_note
 import com.mhss.app.ui.cancel
 import com.mhss.app.ui.components.PagingLoadState
 import com.mhss.app.ui.components.PagingPlaceholder
+import com.mhss.app.ui.components.common.CollectionSearchBar
 import com.mhss.app.ui.components.common.FloatingGlassTabBar
 import com.mhss.app.ui.components.common.LiquidFloatingActionButton
 import com.mhss.app.ui.components.common.MyBrainAppBar
@@ -89,15 +89,13 @@ import com.mhss.app.ui.folders
 import com.mhss.app.ui.ic_add
 import com.mhss.app.ui.ic_create_folder
 import com.mhss.app.ui.ic_folder
-import com.mhss.app.ui.ic_search
-import com.mhss.app.ui.ic_settings_sliders
 import com.mhss.app.ui.name
 import com.mhss.app.ui.navigation.Screen
 import com.mhss.app.ui.no_notes_message
 import com.mhss.app.ui.notes
 import com.mhss.app.ui.notes_img
 import com.mhss.app.ui.order_by
-import com.mhss.app.ui.search
+import com.mhss.app.ui.search_notes
 import com.mhss.app.ui.show_all_notes
 import com.mhss.app.ui.snackbar.LocalisedSnackbarHost
 import com.mhss.app.ui.titleRes
@@ -184,107 +182,106 @@ fun NotesScreen(
     ) { paddingValues ->
         Column(
             modifier = Modifier
-                .liquefiable(liquidState)
+                .then(if (selectedTab == 1) Modifier.liquefiable(liquidState) else Modifier)
                 .background(MaterialTheme.colorScheme.background)
                 .padding(paddingValues)
                 .fillMaxSize()
         ) {
             if (selectedTab == 0) {
-                if (notes.isEmpty)
-                    NoNotesMessage()
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    IconButton(onClick = { orderSettingsVisible = !orderSettingsVisible }) {
-                        Icon(
-                            modifier = Modifier.size(25.dp),
-                            painter = painterResource(Res.drawable.ic_settings_sliders),
-                            contentDescription = stringResource(Res.string.order_by)
-                        )
-                    }
-                    IconButton(onClick = {
-                        navController.navigate(Screen.NoteSearchScreen)
-                    }) {
-                        Icon(
-                            modifier = Modifier.size(25.dp),
-                            painter = painterResource(Res.drawable.ic_search),
-                            contentDescription = stringResource(Res.string.search)
-                        )
-                    }
-                }
-                AnimatedVisibility(visible = orderSettingsVisible) {
-                    NotesSettingsSection(
-                        uiState.notesSortOrder,
-                        uiState.noteView,
-                        uiState.showAllNotes,
-                        onOrderChange = {
-                            viewModel.onEvent(NoteEvent.UpdateOrder(it))
-                        },
-                        onViewChange = {
-                            viewModel.onEvent(NoteEvent.UpdateView(it))
-                        },
-                        onShowAllNotesChange = {
-                            viewModel.onEvent(NoteEvent.ShowAllNotes(it))
-                        }
-                    )
-                }
-                PagingLoadState(notes)
-                if (uiState.noteView == ItemView.LIST) {
-                    LazyColumn(
-                        state = notesListState,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        contentPadding = PaddingValues(
-                            top = 12.dp,
-                            bottom = 96.dp,
-                            start = 12.dp,
-                            end = 12.dp
-                        ),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        items(notes.itemCount, key = notes.itemKey { it.id }) { index ->
-                            notes[index]?.let { note ->
-                                NoteCard(
-                                    note = note,
-                                    onClick = {
-                                        navController.navigate(
-                                            Screen.NoteDetailsScreen(
-                                                noteId = note.id,
-                                                folderId = note.folderId
-                                            )
-                                        )
+                CollectionSearchBar(
+                    label = stringResource(Res.string.search_notes),
+                    filtersVisible = orderSettingsVisible,
+                    liquidState = liquidState,
+                    isScrolling = isScrolling,
+                    onSearchClick = { navController.navigate(Screen.NoteSearchScreen) },
+                    onFiltersClick = { orderSettingsVisible = !orderSettingsVisible },
+                    modifier = Modifier.fillMaxSize()
+                ) { barTopPadding ->
+                    val listTopPadding = if (orderSettingsVisible) 0.dp else barTopPadding
+                    Column(Modifier.fillMaxSize()) {
+                        AnimatedVisibility(visible = orderSettingsVisible) {
+                            Box(Modifier.padding(top = barTopPadding)) {
+                                NotesSettingsSection(
+                                    uiState.notesSortOrder,
+                                    uiState.noteView,
+                                    uiState.showAllNotes,
+                                    onOrderChange = {
+                                        viewModel.onEvent(NoteEvent.UpdateOrder(it))
                                     },
-                                    modifier = Modifier.animateItem()
+                                    onViewChange = {
+                                        viewModel.onEvent(NoteEvent.UpdateView(it))
+                                    },
+                                    onShowAllNotesChange = {
+                                        viewModel.onEvent(NoteEvent.ShowAllNotes(it))
+                                    }
                                 )
-                            } ?: PagingPlaceholder()
+                            }
                         }
-                    }
-                } else {
-                    LazyVerticalStaggeredGrid(
-                        state = notesGridState,
-                        columns = StaggeredGridCells.Adaptive(150.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        contentPadding = PaddingValues(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 96.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        items(notes.itemCount, key = notes.itemKey { it.id }) { index ->
-                            notes[index]?.let { note ->
-                                key(note.id) {
-                                    NoteCard(
-                                        note = note,
-                                        onClick = {
-                                            navController.navigate(
-                                                Screen.NoteDetailsScreen(
-                                                    noteId = note.id,
-                                                    folderId = note.folderId
+                        Box(
+                            Modifier.padding(top = if (notes.itemCount == 0 && !notes.isEmpty && !orderSettingsVisible) barTopPadding else 0.dp)
+                        ) {
+                            PagingLoadState(notes)
+                        }
+                        if (notes.isEmpty) {
+                            Box(Modifier.weight(1f).padding(top = listTopPadding)) {
+                                NoNotesMessage()
+                            }
+                        } else if (uiState.noteView == ItemView.LIST) {
+                            LazyColumn(
+                                state = notesListState,
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                contentPadding = PaddingValues(
+                                    top = listTopPadding + 8.dp,
+                                    bottom = 96.dp,
+                                    start = 12.dp,
+                                    end = 12.dp
+                                ),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                items(notes.itemCount, key = notes.itemKey { it.id }) { index ->
+                                    notes[index]?.let { note ->
+                                        NoteCard(
+                                            note = note,
+                                            onClick = {
+                                                navController.navigate(
+                                                    Screen.NoteDetailsScreen(
+                                                        noteId = note.id,
+                                                        folderId = note.folderId
+                                                    )
                                                 )
-                                            )
-                                        },
-                                        modifier = Modifier.padding(bottom = 12.dp)
-                                    )
+                                            },
+                                            modifier = Modifier.animateItem()
+                                        )
+                                    } ?: PagingPlaceholder()
                                 }
-                            } ?: PagingPlaceholder(Modifier.padding(bottom = 12.dp))
+                            }
+                        } else {
+                            LazyVerticalStaggeredGrid(
+                                state = notesGridState,
+                                columns = StaggeredGridCells.Adaptive(150.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                contentPadding = PaddingValues(start = 12.dp, top = listTopPadding + 8.dp, end = 12.dp, bottom = 96.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                items(notes.itemCount, key = notes.itemKey { it.id }) { index ->
+                                    notes[index]?.let { note ->
+                                        key(note.id) {
+                                            NoteCard(
+                                                note = note,
+                                                onClick = {
+                                                    navController.navigate(
+                                                        Screen.NoteDetailsScreen(
+                                                            noteId = note.id,
+                                                            folderId = note.folderId
+                                                        )
+                                                    )
+                                                },
+                                                modifier = Modifier.padding(bottom = 12.dp)
+                                            )
+                                        }
+                                    } ?: PagingPlaceholder(Modifier.padding(bottom = 12.dp))
+                                }
+                            }
                         }
                     }
                 }

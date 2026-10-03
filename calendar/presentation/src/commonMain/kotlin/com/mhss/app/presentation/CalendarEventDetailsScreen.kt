@@ -364,14 +364,15 @@ fun CalendarChoiceSection(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(8.dp),
-                    text = {
+                    leadingIcon = {
                         Box(
                             Modifier
                                 .size(20.dp)
                                 .clip(CircleShape)
                                 .background(Color(calendar.color))
                         )
-                        Spacer(Modifier.width(8.dp))
+                    },
+                    text = {
                         Column {
                             Text(
                                 text = calendar.name,

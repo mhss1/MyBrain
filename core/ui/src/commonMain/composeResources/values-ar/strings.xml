@@ -352,4 +352,6 @@
     <string name="pair_device_confirmation_message">تابع فقط إذا كنت تثق بطلب الاقتران هذا. يمنح الاقتران الجهاز حق الوصول إلى بياناتك المتزامنة.\n\nالعنوان: %1$s</string>
     <string name="delete_device_confirmation_title">حذف الجهاز؟</string>
     <string name="delete_device_confirmation_message">هل أنت متأكد من حذف "%1$s"؟ سيؤدي هذا إلى إيقاف المزامنة معه.</string>
+    <string name="note_word_count">الكلمات: %1$s</string>
+    <string name="bookmark_description_hint">أضف ملاحظة حول هذا الرابط</string>
 </resources>

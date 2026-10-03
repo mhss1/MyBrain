@@ -9,11 +9,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.compose.ui.Modifier
-import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.mhss.app.presentation.CalendarDashboardWidget
 import com.mhss.app.presentation.MoodCircularBar
 import com.mhss.app.presentation.TasksDashboardWidget
@@ -21,13 +21,15 @@ import com.mhss.app.ui.Res
 import com.mhss.app.ui.components.common.MyBrainAppBar
 import com.mhss.app.ui.dashboard
 import com.mhss.app.ui.navigation.Screen
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 
 @Composable
 fun DashboardScreen(
     navController: NavHostController,
-    viewModel: MainViewModel = koinViewModel()
+    viewModel: MainViewModel = koinViewModel(),
+    bottomContentPadding: Dp = 0.dp
 ) {
     Scaffold(
         topBar = {
@@ -109,7 +111,7 @@ fun DashboardScreen(
                     )
                 }
             }
-            item { Spacer(Modifier.height(65.dp)) }
+            item { Spacer(Modifier.height(bottomContentPadding + 24.dp)) }
         }
     }
 }

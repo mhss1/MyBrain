@@ -6,6 +6,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -24,7 +26,8 @@ fun NavigationGraph(
     navController: NavHostController,
     mainNavController: NavHostController,
     startUpScreen: Screen,
-    appLockManager: AppLockManager
+    appLockManager: AppLockManager,
+    bottomContentPadding: Dp = 0.dp
 ) {
     NavHost(modifier = modifier, navController = navController, startDestination = startUpScreen){
 
@@ -32,7 +35,7 @@ fun NavigationGraph(
             enterTransition = { fadeIn(tween(0)) },
             exitTransition = { fadeOut(tween(0)) },
         ) {
-            DashboardScreen(mainNavController)
+            DashboardScreen(mainNavController, bottomContentPadding = bottomContentPadding)
         }
         composable<Screen.SpacesScreen>(
             enterTransition = { fadeIn(tween(0)) },
@@ -40,13 +43,13 @@ fun NavigationGraph(
         ) {
             val viewModel: SpacesViewModel = koinViewModel()
             val pairedDevices by viewModel.pairedDevices.collectAsStateWithLifecycle()
-            SpacesScreen(mainNavController, pairedDevices)
+            SpacesScreen(mainNavController, pairedDevices, bottomContentPadding = bottomContentPadding)
         }
         composable<Screen.SettingsScreen>(
             enterTransition = { fadeIn(tween(0)) },
             exitTransition = { fadeOut(tween(0)) },
         ) {
-            SettingsScreen(mainNavController, appLockManager)
+            SettingsScreen(mainNavController, appLockManager, bottomContentPadding = bottomContentPadding)
         }
     }
 }
