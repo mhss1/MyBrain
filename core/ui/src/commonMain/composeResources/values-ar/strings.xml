@@ -113,8 +113,8 @@
     <string name="percent">%1$d%%</string>
     <string name="mood_flow">تغير المزاج</string>
     <string name="mood_summary">ملخص المزاج</string>
-    <string name="your_mood_was">"مزاجك كان "</string>
-    <string name="most_of_the_time">" أغلب الوقت "</string>
+    <string name="your_mood_was">مزاجك كان </string>
+    <string name="most_of_the_time"> أغلب الوقت </string>
     <string name="last_30_days">أخر 30 يوم</string>
     <string name="last_year">أخر عام</string>
     <string name="no_data_yet">لا يوجد بيانات بعد</string>
