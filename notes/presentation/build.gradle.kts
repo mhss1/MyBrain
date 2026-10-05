@@ -47,6 +47,11 @@ kotlin {
                 implementation(libs.androidx.core.ktx)
             }
         }
+        commonTest {
+            dependencies {
+                implementation(libs.kotlin.test)
+            }
+        }
     }
 }
 

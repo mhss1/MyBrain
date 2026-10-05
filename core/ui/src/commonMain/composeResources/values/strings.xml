@@ -68,6 +68,17 @@
     <string name="list">List</string>
     <string name="grid">Grid</string>
     <string name="note_content">Note content (supports markdown)</string>
+    <string name="note_format_bold">Bold</string>
+    <string name="note_format_italic">Italic</string>
+    <string name="note_format_heading">Heading</string>
+    <string name="note_format_bullet_list">Bullet list</string>
+    <string name="note_format_numbered_list">Numbered list</string>
+    <string name="note_format_checkbox">Checkbox</string>
+    <string name="note_format_quote">Quote</string>
+    <string name="note_format_code">Inline code</string>
+    <string name="note_format_link">Link</string>
+    <string name="note_link_text">Text</string>
+    <string name="insert">Insert</string>
     <string name="delete_note">Delete note</string>
     <string name="error_empty_note">Note cannot be empty</string>
     <string name="pin_note">Pin note</string>

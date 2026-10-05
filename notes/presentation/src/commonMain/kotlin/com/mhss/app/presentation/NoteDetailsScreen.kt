@@ -60,7 +60,10 @@ import com.mhss.app.datetime.LocalDateTimeFormatter
 import com.mhss.app.presentation.components.AiResultSheet
 import com.mhss.app.presentation.components.GradientIconButton
 import com.mhss.app.presentation.components.NoteFolderPickerDialog
+import com.mhss.app.presentation.components.NoteContentEditor
+import com.mhss.app.presentation.components.NoteFormattingBar
 import com.mhss.app.presentation.components.ShareNoteAsPlainTextOption
+import com.mhss.app.presentation.components.rememberNoteEditorState
 import com.mhss.app.ui.Res
 import com.mhss.app.ui.auto_format
 import com.mhss.app.ui.cancel
@@ -82,7 +85,6 @@ import com.mhss.app.ui.ic_read_mode
 import com.mhss.app.ui.ic_share
 import com.mhss.app.ui.ic_spelling
 import com.mhss.app.ui.ic_summarize
-import com.mhss.app.ui.note_content
 import com.mhss.app.ui.note_word_count
 import com.mhss.app.ui.pin_note
 import com.mhss.app.ui.reading_mode
@@ -125,6 +127,7 @@ fun NoteDetailsScreen(
 
     val title = viewModel.title
     val content = viewModel.content
+    val editorState = rememberNoteEditorState(content)
     val pinned = state.pinned
     val readingMode = state.readingMode
     val folder = state.folder
@@ -205,6 +208,13 @@ fun NoteDetailsScreen(
                         )
                     }
                 }
+            )
+        },
+        bottomBar = {
+            NoteFormattingBar(
+                state = editorState,
+                enabled = !readingMode && !showAiSheet,
+                onContentChange = { viewModel.onEvent(NoteDetailsEvent.UpdateContent(it)) }
             )
         },
         snackbarHost = {
@@ -314,11 +324,9 @@ fun NoteDetailsScreen(
                     )
                 }
             else
-                EditorTextField(
-                    value = content,
-                    onValueChange = { viewModel.onEvent(NoteDetailsEvent.UpdateContent(it)) },
-                    placeholder = stringResource(Res.string.note_content),
-                    minLines = 12,
+                NoteContentEditor(
+                    state = editorState,
+                    onContentChange = { viewModel.onEvent(NoteDetailsEvent.UpdateContent(it)) },
                     modifier = Modifier.padding(vertical = 8.dp)
                 )
         }

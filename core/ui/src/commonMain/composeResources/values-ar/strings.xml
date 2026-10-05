@@ -69,6 +69,17 @@
     <string name="list">قائمة</string>
     <string name="grid">شبكة</string>
     <string name="note_content"> (يدعم Markdown) محتوى الملاحظة</string>
+    <string name="note_format_bold">عريض</string>
+    <string name="note_format_italic">مائل</string>
+    <string name="note_format_heading">عنوان</string>
+    <string name="note_format_bullet_list">قائمة نقطية</string>
+    <string name="note_format_numbered_list">قائمة مرقمة</string>
+    <string name="note_format_checkbox">مربع اختيار</string>
+    <string name="note_format_quote">اقتباس</string>
+    <string name="note_format_code">كود مضمن</string>
+    <string name="note_format_link">رابط</string>
+    <string name="note_link_text">النص</string>
+    <string name="insert">إضافة</string>
     <string name="delete_note">إحذف الملاحظة</string>
     <string name="error_empty_note">لا يمكن للملاحظة أن تكون فارغة</string>
     <string name="pin_note">تثبيت الملاحظة</string>
