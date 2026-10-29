@@ -65,7 +65,6 @@ height="80">](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://add/
 - Biometric Authentication
 - Koog
 - Google ML Kit GenAI Prompt API for on-device AI.
-- Android App Functions
 - Android Network Service Discovery (NSD) for local device discovery.
 - AES-GCM encryption for local sync transfers.
 - Zstandard compression for sync payloads.

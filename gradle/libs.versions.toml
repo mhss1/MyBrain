@@ -40,7 +40,6 @@ koogGoogle = "1.1.1-beta"
 liquid = "1.1.1"
 reorderable = "3.1.0"
 composeMultiplatform = "1.12.1"
-appFunctions = "1.0.0-alpha12"
 mlkitGenaiPrompt = "1.0.0-beta5"
 mlkitGenaiShema = "1.0.0-alpha2"
 mokkery = "3.5.0"
@@ -130,8 +129,6 @@ compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.re
 compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "composeMultiplatform" }
 compose-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform"}
 compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "material3" }
-androidx-appfunctions = { module = "androidx.appfunctions:appfunctions", version.ref = "appFunctions" }
-androidx-appfunctions-compiler = { module = "androidx.appfunctions:appfunctions-compiler", version.ref = "appFunctions" }
 mlkit-genai-prompt = { group = "com.google.mlkit", name = "genai-prompt", version.ref = "mlkitGenaiPrompt" }
 mlkit-genai-schema = { group = "com.google.mlkit", name = "genai-schema", version.ref = "mlkitGenaiShema" }
 androidx-uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version.ref = "uiautomator" }
