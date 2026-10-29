@@ -32,6 +32,7 @@ import com.mhss.app.ui.Res
 import com.mhss.app.ui.download_model
 import com.mhss.app.ui.downloading_model
 import com.mhss.app.ui.gemini_nano_error
+import com.mhss.app.ui.gemini_nano_model_name
 import com.mhss.app.ui.gemini_nano_status_check_error
 import com.mhss.app.ui.gemini_nano_unsupported
 import kotlinx.coroutines.flow.Flow
@@ -178,7 +179,14 @@ internal fun GeminiNanoSettingsContent(
             modifier = Modifier.padding(horizontal = 12.dp)
         )
 
-        GeminiNanoStatus.Ready -> Unit
+        is GeminiNanoStatus.Ready -> status.modelName?.let { modelName ->
+            Text(
+                text = stringResource(Res.string.gemini_nano_model_name, modelName),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 12.dp)
+            )
+        }
     }
     Spacer(Modifier.height(8.dp))
 }

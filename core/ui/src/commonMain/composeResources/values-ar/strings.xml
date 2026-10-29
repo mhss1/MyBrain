@@ -288,6 +288,7 @@
     <string name="gemini_nano_fast_description">الأكثر كفاءة, مصمم للردود السريعة</string>
     <string name="gemini_nano_full">كامل</string>
     <string name="gemini_nano_full_description">الأكثر قدرة, إجابات عالية الجودة</string>
+    <string name="gemini_nano_model_name">النموذج: %1$s</string>
     <string name="gemini_nano_status_check_error">تعذر التحقق من حالة Gemini Nano. قد يكون غير مدعوم على هذا الجهاز.\nالخطأ: %1$s</string>
     <string name="gemini_nano_error">حدث خطأ غير متوقع: %1$s</string>
     <string name="gemini_nano_unsupported">Gemini Nano غير متوفر على هذا الجهاز</string>

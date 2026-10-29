@@ -42,6 +42,7 @@ kotlin {
         androidMain {
             dependencies {
                 implementation(libs.mlkit.genai.prompt)
+                implementation(libs.mlkit.genai.schema)
             }
         }
     }

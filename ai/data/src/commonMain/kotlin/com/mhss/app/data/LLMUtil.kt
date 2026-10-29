@@ -26,40 +26,64 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 
-fun List<AiMessage>.buildChatPrompt(systemMessage: String) = prompt("chat_prompt", LLMParams()) {
+fun List<AiMessage>.buildChatPrompt(
+    systemMessage: String,
+    provider: AiProvider? = null
+) = prompt("chat_prompt", LLMParams()) {
     system(systemMessage)
-    forEach { message ->
-        when (message) {
-            is AiMessage.UserMessage -> user(message.content + message.attachmentsText)
-            is AiMessage.AssistantMessage -> assistant(message.content)
-            is AiMessage.ToolCall -> {
-                assistant {
-                    if (message.thoughtSignature != null) {
-                        reasoning(
-                            MessagePart.Reasoning(
-                                content = emptyList(),
-                                encrypted = message.thoughtSignature
-                            )
-                        )
-                    }
-                    toolCall(
-                        MessagePart.Tool.Call(
-                            id = message.id,
-                            tool = message.name,
-                            args = message.rawContent
-                        )
-                    )
+    fun appendToolBatch(start: Int, assistantText: String? = null): Int {
+        val first = this@buildChatPrompt[start] as AiMessage.ToolCall
+        var end = start + 1
+        if (first.batchId != null) {
+            while ((this@buildChatPrompt.getOrNull(end) as? AiMessage.ToolCall)?.batchId == first.batchId) end++
+        }
+        assistant {
+            for (index in start until end) {
+                val call = this@buildChatPrompt[index] as AiMessage.ToolCall
+                val matchesProvider = call.thoughtProvider?.let { it == provider?.id }
+                    ?: (provider == AiProvider.Gemini)
+                if (call.thoughtSignature != null && matchesProvider) {
+                    reasoning(MessagePart.Reasoning(
+                        content = call.thoughtContent,
+                        encrypted = call.thoughtSignature,
+                        id = call.thoughtId
+                    ))
                 }
-                toolResult(
-                    MessagePart.Tool.Result(
-                        id = message.id,
-                        tool = message.name,
-                        output = message.resultRawContent,
-                        isError = message.isFailed
-                    )
-                )
+                if (index == start && !assistantText.isNullOrBlank()) text(assistantText)
+                toolCall(MessagePart.Tool.Call(id = call.id, tool = call.name, args = call.rawContent))
             }
         }
+        user {
+            for (index in start until end) {
+                val call = this@buildChatPrompt[index] as AiMessage.ToolCall
+                toolResult(MessagePart.Tool.Result(
+                    id = call.id,
+                    tool = call.name,
+                    output = call.resultRawContent,
+                    isError = call.isFailed
+                ))
+            }
+        }
+        return end
+    }
+    var index = 0
+    while (index < size) {
+        when (val message = this@buildChatPrompt[index]) {
+            is AiMessage.UserMessage -> user(message.content + message.attachmentsText)
+            is AiMessage.AssistantMessage -> {
+                val next = this@buildChatPrompt.getOrNull(index + 1) as? AiMessage.ToolCall
+                if (next?.batchId == message.uuid) {
+                    index = appendToolBatch(index + 1, message.content)
+                    continue
+                }
+                if (message.content.isNotBlank()) assistant(message.content)
+            }
+            is AiMessage.ToolCall -> {
+                index = appendToolBatch(index)
+                continue
+            }
+        }
+        index++
     }
 }
 
@@ -67,23 +91,36 @@ fun List<AiMessage>.buildChatPrompt(systemMessage: String) = prompt("chat_prompt
 @OptIn(ExperimentalUuidApi::class)
 fun MessagePart.Tool.Call.toAiMessage(
     toolCallResult: Result<AiMessage.ToolCall>,
-    thoughtSignature: String? = null
+    reasoning: MessagePart.Reasoning? = null,
+    batchId: String? = null,
+    thoughtProvider: Int? = null
 ): AiMessage {
-    return toolCallResult.getOrNull()?.copy(thoughtSignature = thoughtSignature)
-        ?: AiMessage.ToolCall(
-            uuid = Uuid.generateV7().toString(),
-            id = id,
-            name = tool,
-            rawContent = args,
-            resultRawContent = toolCallResult.exceptionOrNull()
-                ?.getRootCause()
-                ?.toString()
-                ?: "Error executing tool",
-            time = nowMillis(),
-            isFailed = true,
-            thoughtSignature = thoughtSignature
-        )
+    return toolCallResult.getOrNull()?.copy(
+        thoughtSignature = reasoning?.encrypted,
+        thoughtContent = reasoning?.content.orEmpty(),
+        thoughtId = reasoning?.id,
+        thoughtProvider = thoughtProvider,
+        batchId = batchId
+    ) ?: AiMessage.ToolCall(
+        uuid = Uuid.generateV7().toString(),
+        id = id,
+        name = tool,
+        rawContent = args,
+        resultRawContent = toolCallResult.exceptionOrNull()
+            ?.getRootCause()
+            ?.toString()
+            ?: "Error executing tool",
+        time = nowMillis(),
+        isFailed = true,
+        thoughtSignature = reasoning?.encrypted,
+        thoughtContent = reasoning?.content.orEmpty(),
+        thoughtId = reasoning?.id,
+        thoughtProvider = thoughtProvider,
+        batchId = batchId
+    )
 }
+
+
 
 fun String.toLLModel(provider: AiProvider, withTools: Boolean): LLModel {
     val llmProvider = provider.toLLMProvider()

@@ -41,7 +41,8 @@ liquid = "1.1.1"
 reorderable = "3.1.0"
 composeMultiplatform = "1.12.1"
 appFunctions = "1.0.0-alpha12"
-mlkitGenaiPrompt = "1.0.0-beta4"
+mlkitGenaiPrompt = "1.0.0-beta5"
+mlkitGenaiShema = "1.0.0-alpha2"
 mokkery = "3.5.0"
 zstd = "1.5.7-20"
 zxing = "3.5.4"
@@ -132,6 +133,7 @@ compose-material3 = { module = "org.jetbrains.compose.material3:material3", vers
 androidx-appfunctions = { module = "androidx.appfunctions:appfunctions", version.ref = "appFunctions" }
 androidx-appfunctions-compiler = { module = "androidx.appfunctions:appfunctions-compiler", version.ref = "appFunctions" }
 mlkit-genai-prompt = { group = "com.google.mlkit", name = "genai-prompt", version.ref = "mlkitGenaiPrompt" }
+mlkit-genai-schema = { group = "com.google.mlkit", name = "genai-schema", version.ref = "mlkitGenaiShema" }
 androidx-uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version.ref = "uiautomator" }
 androidx-benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmarkMacroJunit4" }
 androidx-profileinstaller = { group = "androidx.profileinstaller", name = "profileinstaller", version.ref = "profileinstaller" }

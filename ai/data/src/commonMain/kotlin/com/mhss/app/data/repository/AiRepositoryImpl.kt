@@ -21,6 +21,7 @@ import ai.koog.prompt.streaming.StreamFrame
 import com.mhss.app.data.EmptyAiClient
 import com.mhss.app.data.buildChatPrompt
 import com.mhss.app.data.buildChatSystemMessage
+import com.mhss.app.data.nano.GeminiNanoChatClient
 import com.mhss.app.data.nano.GeminiNanoException
 import com.mhss.app.data.nano.toAssistantResult
 import com.mhss.app.data.nowMillis
@@ -73,7 +74,8 @@ class AiRepositoryImpl(
     private val diaryToolSet: DiaryToolSet,
     private val bookmarkToolSet: BookmarkToolSet,
     private val toolExecutor: AiToolExecutor,
-    private val geminiNanoService: GeminiNanoService
+    private val geminiNanoService: GeminiNanoService,
+    private val geminiNanoChatClient: GeminiNanoChatClient
 ) : AiRepository {
     private val toolRegistry = ToolRegistry {
         tools(noteToolSet.tools)
@@ -140,79 +142,75 @@ class AiRepositoryImpl(
 
     @OptIn(InternalAgentToolsApi::class, ExperimentalUuidApi::class)
     override fun sendMessage(messages: List<AiMessage>): Flow<AiMessage> = flow {
-        if (selectedProvider == AiProvider.GeminiNano) {
-            try {
-                val result = geminiNanoService.sendMessage(
-                    messages = messages,
-                    systemMessage = chatSystemMessage.ifBlank { buildChatSystemMessage(false) },
-                    mode = geminiNanoModel.toGeminiNanoMode()
-                )
-                emit(
-                    AiMessage.AssistantMessage(
-                        uuid = Uuid.generateV7().toString(),
-                        content = result,
-                        time = nowMillis()
-                    )
-                )
-            } catch (e: GeminiNanoException) {
-                throw AiRepositoryException(e.toAssistantResult())
-            } catch (e: Exception) {
-                e.printStackTrace()
-                throw AiRepositoryException(AssistantResult.OtherError(e.message))
-            }
-            return@flow
-        }
-
-        val model =
-            llModel ?: throw AiRepositoryException(AssistantResult.OtherError("Model not selected"))
-        val executor = llmExecutor
-            ?: throw AiRepositoryException(AssistantResult.OtherError("AI Client not initialized"))
-
         var currentMessages = messages
         var consecutiveToolCalls = 0
 
         try {
+            val useTools = toolsEnabled && (
+                selectedProvider != AiProvider.GeminiNano ||
+                    geminiNanoService.supportsTools(geminiNanoModel.toGeminiNanoMode())
+                )
+            val systemMessage = if (selectedProvider == AiProvider.GeminiNano) {
+                buildChatSystemMessage(useTools)
+            } else {
+                chatSystemMessage
+            }
             do {
                 if (consecutiveToolCalls >= MAX_CONSECUTIVE_TOOL_CALLS) {
                     throw AiRepositoryException(AssistantResult.ToolCallLimitExceeded)
                 }
 
-                val result = executor.execute(
-                    prompt = currentMessages.buildChatPrompt(chatSystemMessage),
-                    model = model,
-                    tools = if (toolsEnabled) toolDescriptors else emptyList()
-                )
-
-                val toolCalls = result.parts.filterIsInstance<MessagePart.Tool.Call>()
-                val assistantMessage = result
-                    .takeIf { it.textContent().isNotBlank() }
-                    ?.toNewAssistantMessage()
-
-                if (toolCalls.isEmpty()) {
-                    assistantMessage?.let { emit(it) }
-                    break
+                val tools = if (useTools) toolDescriptors else emptyList()
+                val result = if (selectedProvider == AiProvider.GeminiNano) {
+                    geminiNanoChatClient.sendMessage(
+                        messages = currentMessages,
+                        systemMessage = systemMessage,
+                        mode = geminiNanoModel.toGeminiNanoMode(),
+                        tools = tools
+                    )
+                } else {
+                    val model = llModel
+                        ?: throw AiRepositoryException(AssistantResult.OtherError("Model not selected"))
+                    val executor = llmExecutor
+                        ?: throw AiRepositoryException(AssistantResult.OtherError("AI Client not initialized"))
+                    val prompt = currentMessages.buildChatPrompt(chatSystemMessage, provider = selectedProvider)
+                    executor.execute(prompt = prompt, model = model, tools = tools)
                 }
+
+                val toolCalls = if (useTools) result.parts.filterIsInstance<MessagePart.Tool.Call>() else emptyList()
+                val assistantMessage = result.toNewAssistantMessage()
+                    .takeIf { it.content.isNotBlank() }
+
+                if (assistantMessage != null) {
+                    emit(assistantMessage)
+                    currentMessages = currentMessages + assistantMessage
+                }
+                if (toolCalls.isEmpty()) break
 
                 consecutiveToolCalls++
 
-                val thoughtSignatures = toolExecutor.extractThoughtSignatures(result.parts)
+                val toolReasoning = toolExecutor.extractToolReasoning(result.parts)
+                val batchId = assistantMessage?.uuid ?: Uuid.generateV7().toString()
                 val toolCallMessages = toolCalls.map { toolCall ->
                     val toolCallMessageResult = toolExecutor.executeToolCall(toolCall, toolRegistry)
-                    toolCall.toAiMessage(toolCallMessageResult, thoughtSignatures[toolCall]).also {
+                    toolCallMessageResult.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+                    toolCall.toAiMessage(
+                        toolCallMessageResult,
+                        toolReasoning[toolCall],
+                        batchId,
+                        selectedProvider.id
+                    ).also {
                         emit(it)
                     }
                 }
 
                 currentMessages = currentMessages + toolCallMessages
 
-                if (assistantMessage != null) {
-                    emit(assistantMessage)
-                    currentMessages = currentMessages + assistantMessage
-                }
-
             } while (toolCalls.isNotEmpty())
         } catch (e: AiRepositoryException) {
             throw e
+        } catch (e: GeminiNanoException) {
+            throw AiRepositoryException(e.toAssistantResult())
         } catch (e: LLMClientException) {
             e.printStackTrace()
             throw AiRepositoryException(AssistantResult.OtherError(e.message))
@@ -245,7 +243,7 @@ class AiRepositoryImpl(
         ).first()
 
         selectedProvider = aiProvider
-        toolsEnabled = toolsEnabledPreferenceValue && aiProvider != AiProvider.GeminiNano
+        toolsEnabled = toolsEnabledPreferenceValue
 
         val model = getPreferenceUseCase(
             stringPreferencesKey(aiProvider.modelPref ?: ""),
@@ -256,7 +254,7 @@ class AiRepositoryImpl(
             geminiNanoModel = model
             llmExecutor = null
             llModel = null
-            chatSystemMessage = buildChatSystemMessage(false)
+            chatSystemMessage = buildChatSystemMessage(toolsEnabled)
             geminiNanoService.warmup(geminiNanoModel.toGeminiNanoMode())
             return
         }

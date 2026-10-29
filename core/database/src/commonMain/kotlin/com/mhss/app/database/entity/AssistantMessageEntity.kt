@@ -61,7 +61,11 @@ data class ToolCallMetadata(
     @SerialName("rawContent") val rawContent: String = "",
     @SerialName("resultRawContent") val resultRawContent: String = "",
     @SerialName("isFailed") val isFailed: Boolean = false,
-    @SerialName("thoughtSignature") val thoughtSignature: String? = null
+    @SerialName("thoughtSignature") val thoughtSignature: String? = null,
+    @SerialName("thoughtContent") val thoughtContent: List<String> = emptyList(),
+    @SerialName("thoughtId") val thoughtId: String? = null,
+    @SerialName("thoughtProvider") val thoughtProvider: Int? = null,
+    @SerialName("batchId") val batchId: String? = null
 )
 
 @Serializable

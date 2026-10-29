@@ -57,7 +57,11 @@ fun AiMessage.toAssistantMessageEntity(threadId: String, syncSeq: Long = 0L): As
                             rawContent = rawContent,
                             resultRawContent = resultRawContent,
                             isFailed = isFailed,
-                            thoughtSignature = thoughtSignature
+                            thoughtSignature = thoughtSignature,
+                            thoughtContent = thoughtContent,
+                            thoughtId = thoughtId,
+                            thoughtProvider = thoughtProvider,
+                            batchId = batchId
                         ),
                         toolPreviews = resultObject?.toToolPreviews()
                     ),
@@ -80,6 +84,7 @@ fun AssistantMessageEntity.toAiMessage(): AiMessage? =
         }
 
         AiMessageType.ASSISTANT.key -> {
+            if (content.isBlank()) return null
             AiMessage.AssistantMessage(
                 uuid = id,
                 content = content,
@@ -98,6 +103,10 @@ fun AssistantMessageEntity.toAiMessage(): AiMessage? =
                 time = createdAt,
                 isFailed = tc.isFailed,
                 thoughtSignature = tc.thoughtSignature,
+                thoughtContent = tc.thoughtContent,
+                thoughtId = tc.thoughtId,
+                thoughtProvider = tc.thoughtProvider,
+                batchId = tc.batchId,
                 resultObject = metadata?.toolPreviews.orEmpty().toResultObject()
             )
         }

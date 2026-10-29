@@ -126,7 +126,13 @@ fun AiProviderSection(
                         geminiNanoStatusFlow = getGeminiNanoStatus,
                         onEvent = onEvent
                     )
-                    if (provider != AiProvider.GeminiNano) {
+                    val toolsAvailable = if (provider == AiProvider.GeminiNano) {
+                        val nanoStatus by getGeminiNanoStatus().collectAsStateWithLifecycle(GeminiNanoStatus.Checking)
+                        (nanoStatus as? GeminiNanoStatus.Ready)?.supportsTools == true
+                    } else {
+                        true
+                    }
+                    if (toolsAvailable) {
                         AiToolsSwitch(
                             checked = aiToolsEnabled,
                             onCheck = { onEvent(IntegrationsEvent.ToggleAiTools(it)) }

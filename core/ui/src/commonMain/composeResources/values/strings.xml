@@ -292,6 +292,7 @@
     <string name="gemini_nano_fast_description">Most efficient, designed for fast responses</string>
     <string name="gemini_nano_full">Full</string>
     <string name="gemini_nano_full_description">Most capable, highest quality answers</string>
+    <string name="gemini_nano_model_name">Model: %1$s</string>
     <string name="gemini_nano_status_check_error">Unable to check Gemini Nano status. This device is likely unsupported.\nError: %1$s</string>
     <string name="gemini_nano_error">Unexpected error occurred: %1$s</string>
     <string name="gemini_nano_unsupported">Gemini Nano is not available on this device</string>
