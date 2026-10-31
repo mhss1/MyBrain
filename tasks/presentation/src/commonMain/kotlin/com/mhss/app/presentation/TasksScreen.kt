@@ -84,8 +84,10 @@ import org.jetbrains.compose.resources.stringResource as cmpStringResource
 fun TasksScreen(
     navigator: Navigator,
     addTask: Boolean = false,
+    selectedTaskId: String? = null,
     viewModel: TasksViewModel = koinViewModel()
 ) {
+    val tasksScreen = Screen.TasksScreen(addTask)
     val tasks = viewModel.tasks.collectAsLazyPagingItems()
     var orderSettingsVisible by remember { mutableStateOf(false) }
     val uiState = viewModel.tasksUiState
@@ -101,7 +103,7 @@ fun TasksScreen(
         topBar = {
             MyBrainAppBar(
                 title = stringResource(Res.string.tasks),
-                onNavigateBack = navigator::goBack
+                onNavigateBack = { navigator.goBackFrom(tasksScreen) }
             )
         },
         floatingActionButton = {
@@ -190,6 +192,7 @@ fun TasksScreen(
                             tasks[index]?.let { task ->
                                 TaskCard(
                                     task = task,
+                                    selected = task.id == selectedTaskId,
                                     onComplete = {
                                         viewModel.onEvent(
                                             TaskEvent.CompleteTask(
@@ -200,11 +203,7 @@ fun TasksScreen(
                                     },
                                     onClick = {
                                         showAddTaskCard = false
-                                        navigator.navigate(
-                                            Screen.TaskDetailScreen(
-                                                taskId = task.id
-                                            )
-                                        )
+                                        navigator.navigateFromList(tasksScreen, Screen.TaskDetailScreen(taskId = task.id))
                                     },
                                 )
                             } ?: PagingPlaceholder(Modifier.padding(horizontal = 8.dp))

@@ -36,17 +36,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,6 +61,7 @@ import com.mhss.app.ui.Res
 import com.mhss.app.ui.add_sub_task
 import com.mhss.app.ui.cancel
 import com.mhss.app.ui.color
+import com.mhss.app.ui.components.adaptive.readableContentWidth
 import com.mhss.app.ui.components.common.AnimatedTabIndicator
 import com.mhss.app.ui.components.common.DateDialog
 import com.mhss.app.ui.components.common.MyBrainAppBar
@@ -88,19 +85,18 @@ import com.mhss.app.ui.recurring
 import com.mhss.app.ui.repeats_every
 import com.mhss.app.ui.snackbar.LocalisedSnackbarHost
 import com.mhss.app.ui.snackbar.showSnackbar
+import com.mhss.app.ui.sub_task_deleted
 import com.mhss.app.ui.title
 import com.mhss.app.ui.titleRes
-import com.mhss.app.ui.sub_task_deleted
 import com.mhss.app.ui.undo
 import com.mhss.app.util.permissions.Permission
 import com.mhss.app.util.permissions.rememberPermissionState
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableColumn
-import kotlin.uuid.ExperimentalUuidApi
 import org.jetbrains.compose.resources.stringResource as cmpStringResource
 
 @Suppress("AssignedValueIsNeverRead")
@@ -108,56 +104,30 @@ import org.jetbrains.compose.resources.stringResource as cmpStringResource
 fun TaskDetailScreen(
     navigator: Navigator,
     taskId: String,
+    showBackButton: Boolean = true,
     viewModel: TaskDetailsViewModel = koinViewModel(parameters = { parametersOf(taskId) }),
 ) {
     val alarmPermissionState = rememberPermissionState(Permission.SCHEDULE_ALARMS)
     val uiState by viewModel.taskDetailsUiState.collectAsState()
+    val task = uiState.task
     val snackbarHostState = uiState.snackbarHostState
     val scope = rememberCoroutineScope()
     val subTaskDeletedMessage = stringResource(Res.string.sub_task_deleted)
     val undoLabel = stringResource(Res.string.undo)
     var openDialog by rememberSaveable { mutableStateOf(false) }
 
-    var title by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
-    var priority by remember { mutableStateOf(Priority.LOW) }
-    var dueDate by remember { mutableStateOf<Long?>(null) }
-    var recurring by remember { mutableStateOf(false) }
-    var frequency by remember { mutableStateOf(TaskFrequency.DAILY) }
-    var frequencyAmount by remember { mutableIntStateOf(1) }
-    var completed by remember { mutableStateOf(false) }
-    val subTasks = remember { mutableStateListOf<SubTask>() }
     val priorities = listOf(Priority.LOW, Priority.MEDIUM, Priority.HIGH)
     val formatter = LocalDateTimeFormatter.current
-    val formattedDate by remember {
-        derivedStateOf { dueDate?.let(formatter::formatDate) ?: "" }
-    }
-    val formattedTime by remember {
-        derivedStateOf { dueDate?.let(formatter::formatTime) ?: "" }
-    }
+    val dueDate = task?.dueDate
+    val formattedDate = remember(dueDate) { dueDate?.let(formatter::formatDate) ?: "" }
+    val formattedTime = remember(dueDate) { dueDate?.let(formatter::formatTime) ?: "" }
 
-    LaunchedEffect(uiState.task) {
-        val task = uiState.task
-        if (task != null) {
-            title = task.title
-            description = task.description
-            priority = task.priority
-            dueDate = task.dueDate
-            completed = task.isCompleted
-            recurring = task.recurring
-            frequency = task.frequency
-            frequencyAmount = task.frequencyAmount
-            subTasks.clear()
-            subTasks.addAll(task.subTasks)
-        }
-    }
     LaunchedEffect(uiState.navigateUp, uiState.alarmError) {
         if (uiState.navigateUp) {
             openDialog = false
             navigator.goBack()
         }
         if (uiState.alarmError) {
-            dueDate = null
             val snackbarResult = snackbarHostState.showSnackbar(Res.string.no_alarm_permission, Res.string.grant_permission)
             if (snackbarResult == SnackbarResult.ActionPerformed) {
                 alarmPermissionState.launchRequest()
@@ -167,25 +137,7 @@ fun TaskDetailScreen(
     }
     LifecycleStartEffect(Unit) {
         onStopOrDispose {
-            if (!viewModel.taskDetailsUiState.value.navigateUp) {
-                viewModel.taskDetailsUiState.value.task?.let { task ->
-                    viewModel.onEvent(
-                        TaskDetailsEvent.ScreenOnStop(
-                            task.copy(
-                                title = title,
-                                description = description,
-                                isCompleted = completed,
-                                dueDate = dueDate,
-                                priority = priority,
-                                subTasks = subTasks.toList(),
-                                recurring = recurring,
-                                frequency = frequency,
-                                frequencyAmount = frequencyAmount
-                            )
-                        )
-                    )
-                }
-            }
+            viewModel.onEvent(TaskDetailsEvent.ScreenOnStop)
         }
     }
     Scaffold(
@@ -193,6 +145,7 @@ fun TaskDetailScreen(
         topBar = {
             MyBrainAppBar(
                 title = "",
+                onNavigateBack = if (showBackButton) navigator::goBack else null,
                 actions = {
                     IconButton(onClick = { openDialog = true }) {
                         Icon(
@@ -204,22 +157,26 @@ fun TaskDetailScreen(
             )
         }
     ) { paddingValues ->
-        TaskDetailsContent(
-            modifier = Modifier.padding(paddingValues).imePadding(),
-            completed = completed,
-            title = title,
-            description = description,
-            priority = priority,
-            dueDate = dueDate,
-            dueDateExists = dueDate != null,
-            recurring = recurring,
-            frequency = frequency,
-            frequencyAmount = frequencyAmount,
-            subTasks = subTasks,
+        if (task != null) TaskDetailsContent(
+            modifier = Modifier
+                .padding(paddingValues)
+                .readableContentWidth()
+                .imePadding(),
+            completed = task.isCompleted,
+            title = task.title,
+            description = task.description,
+            priority = task.priority,
+            dueDate = task.dueDate,
+            dueDateExists = task.dueDate != null,
+            recurring = task.recurring,
+            frequency = task.frequency,
+            frequencyAmount = task.frequencyAmount,
+            subTasks = task.subTasks,
+            onSubTasksChange = { viewModel.onEvent(TaskDetailsEvent.UpdateSubTasks(it)) },
             onDeleteSubTask = { subTask ->
-                val index = subTasks.indexOf(subTask)
+                val index = task.subTasks.indexOf(subTask)
                 if (index >= 0) {
-                    val deletedSubTask = subTasks.removeAt(index)
+                    viewModel.onEvent(TaskDetailsEvent.DeleteSubTask(subTask))
                     scope.launch {
                         snackbarHostState.currentSnackbarData?.dismiss()
                         val result = snackbarHostState.showSnackbar(
@@ -228,8 +185,8 @@ fun TaskDetailScreen(
                             withDismissAction = true,
                             duration = SnackbarDuration.Long
                         )
-                        if (result == SnackbarResult.ActionPerformed && deletedSubTask !in subTasks) {
-                            subTasks.add(index.coerceAtMost(subTasks.size), deletedSubTask)
+                        if (result == SnackbarResult.ActionPerformed) {
+                            viewModel.onEvent(TaskDetailsEvent.RestoreSubTask(subTask, index))
                         }
                     }
                 }
@@ -237,22 +194,15 @@ fun TaskDetailScreen(
             priorities = priorities,
             formattedDate = formattedDate,
             formattedTime = formattedTime,
-            onTitleChange = { title = it },
-            onDescriptionChange = { description = it },
-            onPriorityChange = { priority = it },
-            onDueDateExist = { checked ->
-                dueDate = if (checked) now() else null
-                if (checked) {
-                    viewModel.onEvent(TaskDetailsEvent.DueDateEnabled)
-                }
-            },
-            onDueDateChange = { dueDate = it },
-            onRecurringChange = { recurring = it },
-            onFrequencyChange = { frequency = it },
-            onFrequencyAmountChange = { frequencyAmount = it },
-            onComplete = {
-                completed = it
-            }
+            onTitleChange = { viewModel.onEvent(TaskDetailsEvent.UpdateTitle(it)) },
+            onDescriptionChange = { viewModel.onEvent(TaskDetailsEvent.UpdateDescription(it)) },
+            onPriorityChange = { viewModel.onEvent(TaskDetailsEvent.UpdatePriority(it)) },
+            onDueDateExist = { viewModel.onEvent(TaskDetailsEvent.UpdateDueDateEnabled(it)) },
+            onDueDateChange = { viewModel.onEvent(TaskDetailsEvent.UpdateDueDate(it)) },
+            onRecurringChange = { viewModel.onEvent(TaskDetailsEvent.UpdateRecurring(it)) },
+            onFrequencyChange = { viewModel.onEvent(TaskDetailsEvent.UpdateFrequency(it)) },
+            onFrequencyAmountChange = { viewModel.onEvent(TaskDetailsEvent.UpdateFrequencyAmount(it)) },
+            onComplete = { viewModel.onEvent(TaskDetailsEvent.UpdateCompleted(it)) }
         )
     }
     if (openDialog)
@@ -291,7 +241,6 @@ fun TaskDetailScreen(
         )
 }
 
-@OptIn(ExperimentalUuidApi::class)
 @Composable
 fun TaskDetailsContent(
     modifier: Modifier = Modifier,
@@ -304,7 +253,8 @@ fun TaskDetailsContent(
     recurring: Boolean,
     frequency: TaskFrequency,
     frequencyAmount: Int,
-    subTasks: SnapshotStateList<SubTask>,
+    subTasks: List<SubTask>,
+    onSubTasksChange: (List<SubTask>) -> Unit,
     onDeleteSubTask: (SubTask) -> Unit,
     priorities: List<Priority>,
     formattedDate: String,
@@ -333,7 +283,8 @@ fun TaskDetailsContent(
         ) {
             TaskCheckBox(
                 isComplete = completed,
-                borderColor = priority.color
+                borderColor = priority.color,
+                size = 28.dp
             ) {
                 onComplete(!completed)
             }
@@ -348,9 +299,9 @@ fun TaskDetailsContent(
         }
         Spacer(Modifier.height(12.dp))
         ReorderableColumn(
-            list = subTasks.toList(),
+            list = subTasks,
             onSettle = { fromIndex, toIndex ->
-                subTasks.add(toIndex, subTasks.removeAt(fromIndex))
+                onSubTasksChange(subTasks.toMutableList().apply { add(toIndex, removeAt(fromIndex)) })
             },
             onMove = {
                 hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
@@ -360,7 +311,9 @@ fun TaskDetailsContent(
                 ReorderableItem {
                     SubTaskItem(
                         subTask = item,
-                        onChange = { subTasks[index] = it },
+                        onChange = { subTask ->
+                            onSubTasksChange(subTasks.toMutableList().apply { set(index, subTask) })
+                        },
                         onDelete = { onDeleteSubTask(item) },
                         isDragging = isDragging,
                         dragHandleModifier = Modifier.longPressDraggableHandle(
@@ -376,12 +329,7 @@ fun TaskDetailsContent(
             Modifier
                 .fillMaxWidth()
                 .clickable {
-                    subTasks.add(
-                        SubTask(
-                            title = "",
-                            isCompleted = false,
-                        )
-                    )
+                    onSubTasksChange(subTasks + SubTask(title = "", isCompleted = false))
                 },
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically

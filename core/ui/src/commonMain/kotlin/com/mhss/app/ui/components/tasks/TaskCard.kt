@@ -1,7 +1,5 @@
 package com.mhss.app.ui.components.tasks
 
-import com.mhss.app.datetime.LocalDateTimeFormatter
-
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
@@ -15,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,14 +31,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.mhss.app.datetime.LocalDateTimeFormatter
+import com.mhss.app.datetime.isDueDateOverdue
 import com.mhss.app.domain.model.SubTask
 import com.mhss.app.domain.model.Task
-import com.mhss.app.ui.color
-import com.mhss.app.datetime.isDueDateOverdue
 import com.mhss.app.ui.Res
+import com.mhss.app.ui.color
 import com.mhss.app.ui.due_date
 import com.mhss.app.ui.ic_alarm
 import com.mhss.app.ui.ic_check
@@ -52,6 +53,7 @@ import org.jetbrains.compose.resources.stringResource
 fun LazyItemScope.TaskCard(
     modifier: Modifier = Modifier,
     task: Task,
+    selected: Boolean = false,
     onComplete: () -> Unit,
     onClick: () -> Unit
 ) {
@@ -65,9 +67,15 @@ fun LazyItemScope.TaskCard(
     Card(
         modifier = modifier
             .padding(horizontal = 8.dp)
-            .animateItem(),
+            .animateItem()
+            .semantics { this.selected = selected },
         shape = RoundedCornerShape(16.dp),
         elevation = CardDefaults.elevatedCardElevation(4.dp),
+        colors = if (selected) {
+            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+        } else {
+            CardDefaults.cardColors()
+        },
     ) {
         Column(
             Modifier
@@ -80,6 +88,7 @@ fun LazyItemScope.TaskCard(
                 TaskCheckBox(
                     isComplete = task.isCompleted,
                     task.priority.color,
+                    enabled = !selected,
                     onComplete = { onComplete() }
                 )
                 Spacer(Modifier.width(6.dp))
@@ -128,14 +137,16 @@ fun LazyItemScope.TaskCard(
 fun TaskCheckBox(
     isComplete: Boolean,
     borderColor: Color,
+    enabled: Boolean = true,
+    size: Dp = 24.dp,
     onComplete: () -> Unit
 ) {
     Box(
         modifier = Modifier
-            .size(24.dp)
+            .size(size)
             .clip(CircleShape)
             .border(2.dp, borderColor, CircleShape)
-            .clickable {
+            .clickable(enabled = enabled) {
                 onComplete()
             }, contentAlignment = Alignment.Center
     ) {

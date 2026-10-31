@@ -38,6 +38,7 @@ import com.mhss.app.ui.Res
 import com.mhss.app.ui.navigation.Screen
 import com.mhss.app.ui.navigation.rememberNavigator
 import com.mhss.app.ui.select_note_to_open
+import com.mhss.app.ui.select_task_to_open
 import kotlinx.coroutines.flow.Flow
 
 @Composable
@@ -81,16 +82,19 @@ fun AppNavigation(
                         .padding(contentPadding)
                 )
             }
-            entry<Screen.TasksScreen> { args ->
+            entry<Screen.TasksScreen>(metadata = listPane(Res.string.select_task_to_open)) { args ->
+                val openTask = navigator.backStack.lastOrNull() as? Screen.TaskDetailScreen
                 TasksScreen(
                     navigator = navigator,
-                    addTask = args.addTask
+                    addTask = args.addTask,
+                    selectedTaskId = openTask?.taskId
                 )
             }
-            entry<Screen.TaskDetailScreen> { args ->
+            entry<Screen.TaskDetailScreen>(metadata = detailPane()) { args ->
                 TaskDetailScreen(
                     navigator = navigator,
-                    taskId = args.taskId
+                    taskId = args.taskId,
+                    showBackButton = !isShownInPanes()
                 )
             }
             entry<Screen.TaskSearchScreen>(metadata = searchTransitions) {
