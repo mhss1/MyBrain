@@ -7,6 +7,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
@@ -64,6 +69,15 @@ fun AppNavigation(
     }
     val listDetailStrategy = rememberListDetailStrategy()
     val openNote = navigator.backStack.lastOrNull() as? Screen.NoteDetailsScreen
+    var noteSelection by remember { mutableStateOf<OpenNoteSelection?>(null) }
+    LaunchedEffect(openNote) {
+        if (noteSelection?.route != openNote) noteSelection = null
+    }
+    val selectedNoteId = {
+        val currentNote = navigator.backStack.lastOrNull() as? Screen.NoteDetailsScreen
+        val selection = noteSelection?.takeIf { it.route == currentNote }
+        if (selection != null) selection.currentNoteId() else currentNote?.noteId
+    }
     NavDisplay(
         backStack = navigator.backStack,
         onBack = navigator::goBack,
@@ -104,15 +118,27 @@ fun AppNavigation(
             entry<Screen.NotesScreen>(metadata = listPane(Res.string.select_note_to_open)) {
                 NotesScreen(
                     navigator = navigator,
-                    selectedNoteId = openNote?.noteId
+                    selectedNoteId = selectedNoteId
                 )
             }
             entry<Screen.NoteDetailsScreen>(metadata = detailPane()) { args ->
+                var savedNoteId by rememberSaveable { mutableStateOf(args.noteId) }
                 NoteDetailsScreen(
                     navigator = navigator,
-                    noteId = args.noteId,
+                    noteId = savedNoteId,
                     folderId = args.folderId,
-                    showBackButton = !isShownInPanes()
+                    showBackButton = !isShownInPanes(),
+                    onCurrentNoteIdAvailable = { currentNoteId ->
+                        val noteId = currentNoteId()
+                        if (noteId != null) savedNoteId = noteId
+                        if (navigator.backStack.lastOrNull() == args) {
+                            noteSelection = OpenNoteSelection(
+                                route = args,
+                                currentNoteId = currentNoteId,
+                                reportedNoteId = noteId
+                            )
+                        }
+                    }
                 )
             }
             entry<Screen.NoteSearchScreen>(metadata = searchTransitions) {
@@ -165,7 +191,7 @@ fun AppNavigation(
                 NoteFolderDetailsScreen(
                     navigator = navigator,
                     id = args.folderId,
-                    selectedNoteId = openNote?.noteId,
+                    selectedNoteId = selectedNoteId,
                     isNoteOpen = openNote != null
                 )
             }
@@ -187,3 +213,9 @@ fun AppNavigation(
         predictivePopTransitionSpec = { navigationTransition() },
     )
 }
+
+private data class OpenNoteSelection(
+    val route: Screen.NoteDetailsScreen,
+    val currentNoteId: () -> String?,
+    val reportedNoteId: String?
+)

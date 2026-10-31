@@ -112,7 +112,7 @@ import org.jetbrains.compose.resources.stringResource as cmpStringResource
 @Composable
 fun NotesScreen(
     navigator: Navigator,
-    selectedNoteId: String? = null,
+    selectedNoteId: () -> String? = { null },
     viewModel: NotesViewModel = koinViewModel()
 ) {
     val notes = viewModel.notes.collectAsLazyPagingItems()
@@ -245,8 +245,8 @@ fun NotesScreen(
                                     notes[index]?.let { note ->
                                         NoteCard(
                                             note = note,
-                                            selected = note.id == selectedNoteId,
-                                            onClick = { navigator.openNote(Screen.NotesScreen, note) },
+                                            selected = note.id == selectedNoteId(),
+                                            onClick = { navigator.openNote(Screen.NotesScreen, note, selectedNoteId()) },
                                             modifier = Modifier.animateItem()
                                         )
                                     } ?: PagingPlaceholder()
@@ -265,8 +265,8 @@ fun NotesScreen(
                                         key(note.id) {
                                             NoteCard(
                                                 note = note,
-                                                selected = note.id == selectedNoteId,
-                                                onClick = { navigator.openNote(Screen.NotesScreen, note) },
+                                                selected = note.id == selectedNoteId(),
+                                                onClick = { navigator.openNote(Screen.NotesScreen, note, selectedNoteId()) },
                                                 modifier = Modifier.padding(bottom = 12.dp)
                                             )
                                         }
@@ -300,7 +300,8 @@ fun NotesScreen(
     }
 }
 
-internal fun Navigator.openNote(list: Screen, note: Note) {
+internal fun Navigator.openNote(list: Screen, note: Note, selectedNoteId: String?) {
+    if (note.id == selectedNoteId) return
     navigateFromList(list, Screen.NoteDetailsScreen(noteId = note.id, folderId = note.folderId))
 }
 

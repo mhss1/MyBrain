@@ -43,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -58,8 +59,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mhss.app.datetime.LocalDateTimeFormatter
 import com.mhss.app.presentation.components.AiResultSheet
 import com.mhss.app.presentation.components.GradientIconButton
-import com.mhss.app.presentation.components.NoteFolderPickerDialog
 import com.mhss.app.presentation.components.NoteContentEditor
+import com.mhss.app.presentation.components.NoteFolderPickerDialog
 import com.mhss.app.presentation.components.NoteFormattingBar
 import com.mhss.app.presentation.components.ShareNoteAsPlainTextOption
 import com.mhss.app.presentation.components.rememberNoteEditorState
@@ -112,11 +113,15 @@ fun NoteDetailsScreen(
     noteId: String?,
     folderId: String?,
     showBackButton: Boolean = true,
+    onCurrentNoteIdAvailable: (() -> String?) -> Unit = {},
     viewModel: NoteDetailsViewModel = koinViewModel(
         parameters = { parametersOf(noteId.orEmpty(), folderId.orEmpty()) }
     ),
 ) {
     val state by viewModel.noteUiState.collectAsStateWithLifecycle()
+    val currentNoteId = remember(viewModel) { { viewModel.noteUiState.value.note?.id } }
+    val reportNoteId by rememberUpdatedState(onCurrentNoteIdAvailable)
+    LaunchedEffect(state.note?.id, currentNoteId) { reportNoteId(currentNoteId) }
     var openDeleteDialog by rememberSaveable { mutableStateOf(false) }
     var openFolderDialog by rememberSaveable { mutableStateOf(false) }
     var showShareMenu by rememberSaveable { mutableStateOf(false) }

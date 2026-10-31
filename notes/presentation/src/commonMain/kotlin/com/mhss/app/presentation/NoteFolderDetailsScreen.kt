@@ -67,7 +67,7 @@ import org.koin.core.parameter.parametersOf
 fun NoteFolderDetailsScreen(
     navigator: Navigator,
     id: String,
-    selectedNoteId: String? = null,
+    selectedNoteId: () -> String? = { null },
     isNoteOpen: Boolean = false,
     viewModel: NoteFolderDetailsViewModel = koinViewModel(parameters = { parametersOf(id) })
 ) {
@@ -131,8 +131,8 @@ fun NoteFolderDetailsScreen(
                         notes[index]?.let { note ->
                             NoteCard(
                                 note = note,
-                                selected = note.id == selectedNoteId,
-                                onClick = { navigator.openNote(folderScreen, note) }
+                                selected = note.id == selectedNoteId(),
+                                onClick = { navigator.openNote(folderScreen, note, selectedNoteId()) }
                             )
                         } ?: PagingPlaceholder()
                     }
@@ -155,8 +155,8 @@ fun NoteFolderDetailsScreen(
                             key(note.id) {
                                 NoteCard(
                                     note = note,
-                                    selected = note.id == selectedNoteId,
-                                    onClick = { navigator.openNote(folderScreen, note) },
+                                    selected = note.id == selectedNoteId(),
+                                    onClick = { navigator.openNote(folderScreen, note, selectedNoteId()) },
                                     modifier = Modifier
                                         .animateItem()
                                         .height(220.dp)
