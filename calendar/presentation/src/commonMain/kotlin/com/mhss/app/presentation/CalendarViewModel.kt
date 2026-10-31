@@ -12,6 +12,7 @@ import com.mhss.app.domain.use_case.CalendarListMonth
 import com.mhss.app.domain.use_case.GetAllCalendarsUseCase
 import com.mhss.app.domain.use_case.GetMonthEventsUseCase
 import com.mhss.app.domain.use_case.GetPagedCalendarEventsUseCase
+import com.mhss.app.domain.use_case.ObserveCalendarChangesUseCase
 import com.mhss.app.preferences.PrefsConstants
 import com.mhss.app.preferences.domain.model.booleanPreferencesKey
 import com.mhss.app.preferences.domain.model.intPreferencesKey
@@ -30,6 +31,8 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -62,6 +65,7 @@ class CalendarViewModel(
     private val getPagedCalendarEventsUseCase: GetPagedCalendarEventsUseCase,
     private val getMonthEventsUseCase: GetMonthEventsUseCase,
     private val getAllCalendarsUseCase: GetAllCalendarsUseCase,
+    private val observeCalendarChanges: ObserveCalendarChangesUseCase,
     private val savePreference: SavePreferenceUseCase,
     private val getPreference: GetPreferenceUseCase
 ) : ViewModel() {
@@ -91,11 +95,11 @@ class CalendarViewModel(
     private var updateEventsJob: Job? = null
     private var viewModeJob: Job? = null
 
-    fun loadMonth(month: YearMonth, forceRefresh: Boolean = false) {
+    fun loadMonth(month: YearMonth, forceRefresh: Boolean = false): Job {
         val loadedMonthValue = month.month.number
         val loadedMonths = _uiState.value.loadedMonths
         val firstDayOfWeek = _uiState.value.firstDayOfWeek
-        viewModelScope.launch {
+        return viewModelScope.launch {
             loadMutex.withLock {
                 val monthData = async {
                     if (!forceRefresh && loadedMonths.containsKey(loadedMonthValue)) null
@@ -155,6 +159,12 @@ class CalendarViewModel(
             _uiState.update { it.copy(firstDayOfWeek = firstDay) }
         }
         collectViewMode()
+        calendarListRequests.flatMapLatest { request ->
+            if (request.hasPermission && !request.isListView) observeCalendarChanges()
+            else emptyFlow()
+        }.conflate().onEach {
+            loadMonth(_uiState.value.currentMonth.yearMonth, forceRefresh = true).join()
+        }.launchIn(viewModelScope)
     }
 
     fun onEvent(event: CalendarViewModelEvent) {

@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,7 +63,6 @@ import com.mhss.app.ui.add_event
 import com.mhss.app.ui.calendar
 import com.mhss.app.ui.components.PagingLoadState
 import com.mhss.app.ui.components.PagingPlaceholder
-import com.mhss.app.ui.components.adaptive.AdaptiveTwoPaneLayout
 import com.mhss.app.ui.components.common.LiquidFloatingActionButton
 import com.mhss.app.ui.components.common.MyBrainAppBar
 import com.mhss.app.ui.go_to_settings
@@ -90,13 +90,14 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun CalendarScreen(
     navigator: Navigator,
+    selectedEventId: Long? = null,
     viewModel: CalendarViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val listEvents = viewModel.listEvents.collectAsLazyPagingItems()
     val listViewState = rememberLazyListState()
     val dayEventsState = rememberLazyListState()
-    var settingsVisible by remember { mutableStateOf(false) }
+    var settingsVisible by rememberSaveable { mutableStateOf(false) }
     val readCalendarPermissionState = rememberPermissionState(
         permission = Permission.READ_CALENDAR
     )
@@ -146,7 +147,7 @@ fun CalendarScreen(
         topBar = {
             MyBrainAppBar(
                 title = stringResource(Res.string.calendar),
-                onNavigateBack = navigator::goBack,
+                onNavigateBack = { navigator.goBackFrom(Screen.CalendarScreen) },
                 actions = {
                     if (viewMode == CalendarViewMode.List && months.isNotEmpty()) {
                         MonthDropDownMenu(
@@ -192,7 +193,8 @@ fun CalendarScreen(
                         val createEventStartMillis =
                             if (viewMode == CalendarViewMode.Month) selectedDate.withTimeFrom(now() + HOUR_MILLIS)
                             else null
-                        navigator.navigate(
+                        navigator.navigateFromList(
+                            Screen.CalendarScreen,
                             Screen.CalendarEventDetailsScreen(
                                 eventId = null,
                                 initialStartMillis = createEventStartMillis
@@ -245,20 +247,24 @@ fun CalendarScreen(
                         modifier = Modifier.fillMaxSize(),
                         state = listViewState,
                         events = listEvents,
+                        selectedEventId = selectedEventId,
                         onEventClick = { event ->
-                            navigator.navigate(
-                                Screen.CalendarEventDetailsScreen(
-                                    event.id
+                            if (event.id != selectedEventId) {
+                                navigator.navigateFromList(
+                                    Screen.CalendarScreen,
+                                    Screen.CalendarEventDetailsScreen(event.id)
                                 )
-                            )
+                            }
                         }
                     )
                 } else {
-                    AdaptiveTwoPaneLayout(
+                    DayEventsList(
                         modifier = Modifier.fillMaxSize(),
-                        first = {
+                        state = dayEventsState,
+                        selectedDate = selectedDay,
+                        selectedEventId = selectedEventId,
+                        header = {
                             MonthlyCalendar(
-                                modifier = Modifier.padding(horizontal = 12.dp),
                                 loadedMonths = loadedMonths,
                                 onLoadMonth = viewModel::loadMonth,
                                 initialMonth = currentMonth,
@@ -273,15 +279,13 @@ fun CalendarScreen(
                                 }
                             )
                         },
-                        second = {
-                            DayEventsList(
-                                modifier = Modifier.fillMaxSize(),
-                                state = dayEventsState,
-                                selectedDate = selectedDay,
-                                onEventClick = { event ->
-                                    navigator.navigate(Screen.CalendarEventDetailsScreen(event.id))
-                                }
-                            )
+                        onEventClick = { event ->
+                            if (event.id != selectedEventId) {
+                                navigator.navigateFromList(
+                                    Screen.CalendarScreen,
+                                    Screen.CalendarEventDetailsScreen(event.id)
+                                )
+                            }
                         }
                     )
                 }
@@ -334,6 +338,7 @@ private fun CalendarListView(
     modifier: Modifier = Modifier,
     state: LazyListState,
     events: LazyPagingItems<CalendarEventsDay>,
+    selectedEventId: Long?,
     onEventClick: (CalendarEvent) -> Unit
 ) {
     val itemKey = events.itemKey { it.formattedDate }
@@ -353,7 +358,11 @@ private fun CalendarListView(
                         style = MaterialTheme.typography.titleMedium
                     )
                     eventDay.events.forEach { event ->
-                        CalendarEventItem(event = event, onClick = onEventClick)
+                        CalendarEventItem(
+                            event = event,
+                            selected = event.id == selectedEventId,
+                            onClick = onEventClick
+                        )
                     }
                 }
             } ?: PagingPlaceholder()
@@ -367,7 +376,7 @@ fun MonthDropDownMenu(
     months: List<CalendarListMonth>,
     onMonthSelected: (CalendarListMonth) -> Unit
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
     Box(Modifier.clickable { expanded = true }) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -434,7 +443,7 @@ fun CalendarSettingsSection(
         )
         HorizontalDivider()
         calendars.keys.forEach { calendar ->
-            var expanded by remember { mutableStateOf(false) }
+            var expanded by rememberSaveable(calendar) { mutableStateOf(false) }
             Box(
                 Modifier
                     .clickable { expanded = true }

@@ -65,6 +65,7 @@
     <string name="select_note_to_open">Select a note to open</string>
     <string name="select_task_to_open">Select a task to open</string>
     <string name="select_diary_entry_to_open">Select a diary entry to open</string>
+    <string name="select_event_to_open">Select an event to open</string>
     <string name="no_entries_message">You don\'t have any entries\n Click the + button to add a new entry</string>
     <string name="no_bookmarks_message">You don\'t have any bookmarks\n Click the + button to add a new bookmark\n or \nby using the share option from any browser</string>
     <string name="project_roadmap">Project roadmap</string>

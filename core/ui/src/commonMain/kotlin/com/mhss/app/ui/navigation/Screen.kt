@@ -75,7 +75,8 @@ sealed class Screen : NavKey {
     @Serializable
     data class CalendarEventDetailsScreen(
         val eventId: Long? = null,
-        val initialStartMillis: Long? = null
+        val initialStartMillis: Long? = null,
+        val newEventKey: String? = if (eventId == null) Uuid.random().toString() else null
     ) : Screen()
     @Serializable
     data class NoteFolderDetailsScreen(

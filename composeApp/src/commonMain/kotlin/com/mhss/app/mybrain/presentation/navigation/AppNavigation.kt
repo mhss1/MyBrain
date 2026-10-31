@@ -43,6 +43,7 @@ import com.mhss.app.ui.Res
 import com.mhss.app.ui.navigation.Screen
 import com.mhss.app.ui.navigation.rememberNavigator
 import com.mhss.app.ui.select_diary_entry_to_open
+import com.mhss.app.ui.select_event_to_open
 import com.mhss.app.ui.select_note_to_open
 import com.mhss.app.ui.select_task_to_open
 import kotlinx.coroutines.flow.Flow
@@ -177,14 +178,22 @@ fun AppNavigation(
             entry<Screen.BookmarkSearchScreen> {
                 BookmarkSearchScreen(navigator = navigator)
             }
-            entry<Screen.CalendarScreen> {
-                CalendarScreen(navigator = navigator)
+            entry<Screen.CalendarScreen>(metadata = listPane(Res.string.select_event_to_open)) {
+                val openEvent = navigator.backStack.lastOrNull() as? Screen.CalendarEventDetailsScreen
+                CalendarScreen(
+                    navigator = navigator,
+                    selectedEventId = openEvent?.eventId
+                )
             }
-            entry<Screen.CalendarEventDetailsScreen> { args ->
+            entry<Screen.CalendarEventDetailsScreen>(metadata = detailPane()) { args ->
                 CalendarEventDetailsScreen(
                     navigator = navigator,
                     eventId = args.eventId,
-                    initialStartMillis = args.initialStartMillis
+                    initialStartMillis = args.initialStartMillis,
+                    showBackButton = !isShownInPanes(),
+                    onNavigateUp = {
+                        if (navigator.backStack.lastOrNull() == args) navigator.goBack()
+                    }
                 )
             }
             entry<Screen.NoteFolderDetailsScreen>(metadata = listPane(Res.string.select_note_to_open)) { args ->
