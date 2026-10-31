@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,22 +78,23 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun DiaryScreen(
     navigator: Navigator,
+    selectedEntryId: String? = null,
     viewModel: DiaryViewModel = koinViewModel()
 ) {
     val uiState = viewModel.uiState
     val entries = viewModel.entries.collectAsLazyPagingItems()
     val formatter = LocalDateTimeFormatter.current
-    var orderSettingsVisible by remember { mutableStateOf(false) }
+    var orderSettingsVisible by rememberSaveable { mutableStateOf(false) }
     val liquidState = rememberLiquidState()
     val listState = rememberLazyListState()
     Scaffold(
         topBar = {
             MyBrainAppBar(
                 title = stringResource(Res.string.diary),
-                onNavigateBack = navigator::goBack,
+                onNavigateBack = { navigator.goBackFrom(Screen.DiaryScreen) },
                 actions = {
                     IconButton(onClick = {
-                        navigator.navigate(Screen.DiaryChartScreen)
+                        navigator.navigateFromList(Screen.DiaryScreen, Screen.DiaryChartScreen)
                     }) {
                         Icon(
                             painter = painterResource(Res.drawable.ic_chart),
@@ -106,7 +108,8 @@ fun DiaryScreen(
         floatingActionButton = {
             LiquidFloatingActionButton(
                 onClick = {
-                    navigator.navigate(
+                    navigator.navigateFromList(
+                        Screen.DiaryScreen,
                         Screen.DiaryDetailScreen()
                     )
                 },
@@ -125,7 +128,7 @@ fun DiaryScreen(
                 filtersVisible = orderSettingsVisible,
                 liquidState = liquidState,
                 isScrolling = listState.isScrollInProgress,
-                onSearchClick = { navigator.navigate(Screen.DiarySearchScreen) },
+                onSearchClick = { navigator.navigateFromList(Screen.DiaryScreen, Screen.DiarySearchScreen) },
                 onFiltersClick = { orderSettingsVisible = !orderSettingsVisible },
                 modifier = Modifier.fillMaxSize()
             ) { barTopPadding ->
@@ -155,7 +158,7 @@ fun DiaryScreen(
                         if (uiState.entriesSortOrder is SortOrder.DateCreated) {
                             val snapshot = entries.itemSnapshotList
 
-                            diaryItems(entries, 0, snapshot.placeholdersBefore, navigator)
+                            diaryItems(entries, 0, snapshot.placeholdersBefore, navigator, selectedEntryId)
 
                             var offset = snapshot.placeholdersBefore
                             var loadedIndex = 0
@@ -179,15 +182,15 @@ fun DiaryScreen(
                                     )
                                 }
 
-                                diaryItems(entries, offset, end - loadedIndex, navigator)
+                                diaryItems(entries, offset, end - loadedIndex, navigator, selectedEntryId)
 
                                 offset += end - loadedIndex
                                 loadedIndex = end
                             }
 
-                            diaryItems(entries, offset, snapshot.placeholdersAfter, navigator)
+                            diaryItems(entries, offset, snapshot.placeholdersAfter, navigator, selectedEntryId)
                         } else {
-                            diaryItems(entries, 0, entries.itemCount, navigator)
+                            diaryItems(entries, 0, entries.itemCount, navigator, selectedEntryId)
                         }
                     }
                 }
@@ -202,6 +205,7 @@ private fun LazyListScope.diaryItems(
     offset: Int,
     count: Int,
     navigator: Navigator,
+    selectedEntryId: String?,
 ) {
     val itemKey = entries.itemKey { it.id }
     items(count, key = { itemKey(offset + it) }) { index ->
@@ -209,8 +213,16 @@ private fun LazyListScope.diaryItems(
             DiaryEntryItem(
                 modifier = Modifier.padding(horizontal = 16.dp),
                 entry = entry,
+                selected = entry.id == selectedEntryId,
                 timeText = LocalDateTimeFormatter.current.formatTime(entry.createdDate),
-                onClick = { navigator.navigate(Screen.DiaryDetailScreen(entry.id)) }
+                onClick = {
+                    if (entry.id != selectedEntryId) {
+                        navigator.navigateFromList(
+                            Screen.DiaryScreen,
+                            Screen.DiaryDetailScreen(entry.id)
+                        )
+                    }
+                }
             )
         } ?: PagingPlaceholder(Modifier.padding(horizontal = 16.dp))
     }

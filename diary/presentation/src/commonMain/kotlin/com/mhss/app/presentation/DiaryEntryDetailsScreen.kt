@@ -3,8 +3,6 @@ package com.mhss.app.presentation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,9 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,11 +47,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import com.mhss.app.datetime.LocalDateTimeFormatter
-import com.mhss.app.datetime.now
-import com.mhss.app.domain.model.DiaryEntry
 import com.mhss.app.domain.model.Mood
 import com.mhss.app.ui.Res
 import com.mhss.app.ui.cancel
+import com.mhss.app.ui.components.adaptive.readableContentWidth
 import com.mhss.app.ui.components.common.DateTimeDialog
 import com.mhss.app.ui.components.common.DetailAppBar
 import com.mhss.app.ui.components.common.EditorTextField
@@ -75,7 +70,6 @@ import com.mhss.app.ui.snackbar.LocalisedSnackbarHost
 import com.mhss.app.ui.title
 import com.mikepenz.markdown.coil2.Coil2ImageTransformerImpl
 import com.mikepenz.markdown.m3.Markdown
-import kotlin.uuid.Uuid
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -85,48 +79,30 @@ import org.koin.core.parameter.parametersOf
 fun DiaryEntryDetailsScreen(
     navigator: Navigator,
     entryId: String?,
-    viewModel: DiaryDetailsViewModel = koinViewModel(parameters = { parametersOf(entryId.orEmpty()) })
+    newEntryKey: String? = null,
+    showBackButton: Boolean = true,
+    viewModel: DiaryDetailsViewModel = koinViewModel(
+        parameters = { parametersOf(entryId.orEmpty(), newEntryKey.orEmpty()) }
+    )
 ) {
     val state by viewModel.uiState.collectAsState()
     var openDialog by rememberSaveable { mutableStateOf(false) }
 
-    var title by remember { mutableStateOf("") }
-    var content by remember { mutableStateOf("") }
-    var mood by remember { mutableStateOf(Mood.OKAY) }
-    var date by remember { mutableLongStateOf(now()) }
+    val entry = state.entry
     val readingMode = state.readingMode
-    var showDateDialog by remember {
+    var showDateDialog by rememberSaveable {
         mutableStateOf(false)
     }
 
-    LaunchedEffect(state.entry) {
-        val entry = state.entry
-        if (entry != null) {
-            title = entry.title
-            content = entry.content
-            date = entry.createdDate
-            mood = entry.mood
-        }
-    }
     LaunchedEffect(state.navigateUp) {
         if (state.navigateUp) {
             openDialog = false
             navigator.goBack()
         }
     }
-    LifecycleStartEffect(Unit) {
+    LifecycleStartEffect(viewModel) {
         onStopOrDispose {
-            viewModel.onEvent(
-                DiaryDetailsEvent.ScreenOnStop(
-                    DiaryEntry(
-                        title = title,
-                        content = content,
-                        mood = mood,
-                        createdDate = date,
-                        id = entryId ?: Uuid.generateV7().toString()
-                    )
-                )
-            )
+            viewModel.onEvent(DiaryDetailsEvent.ScreenOnStop)
         }
     }
     Scaffold(
@@ -134,6 +110,7 @@ fun DiaryEntryDetailsScreen(
         topBar = {
             DetailAppBar(
                 onNavigateBack = { navigator.goBack() },
+                showBackButton = showBackButton,
                 actions = {
                     IconButton(onClick = {
                         viewModel.onEvent(DiaryDetailsEvent.ToggleReadingMode)
@@ -145,7 +122,7 @@ fun DiaryEntryDetailsScreen(
                             tint = if (readingMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    if (state.entry != null) IconButton(onClick = { openDialog = true }) {
+                    if (state.isSaved) IconButton(onClick = { openDialog = true }) {
                         Icon(
                             painter = painterResource(Res.drawable.ic_delete),
                             contentDescription = stringResource(Res.string.delete_entry)
@@ -155,75 +132,80 @@ fun DiaryEntryDetailsScreen(
             )
         }
     ) { paddingValues ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .consumeWindowInsets(paddingValues)
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp)
-                .padding(bottom = 32.dp)
-        ) {
-            TextButton(onClick = { showDateDialog = true }) {
-                Icon(painterResource(Res.drawable.ic_calendar), null, Modifier.size(18.dp))
-                Text(
-                    text = LocalDateTimeFormatter.current.fullDate(date),
-                    modifier = Modifier.padding(start = 8.dp),
-                    style = MaterialTheme.typography.labelLarge
-                )
-            }
-            Spacer(Modifier.height(4.dp))
-            EditorTextField(
-                value = title,
-                onValueChange = { title = it },
-                placeholder = stringResource(Res.string.title),
-                textStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                readOnly = readingMode
-            )
-            Spacer(Modifier.height(12.dp))
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow
+        if (entry != null) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .readableContentWidth()
+                    .padding(paddingValues)
+                    .consumeWindowInsets(paddingValues)
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp)
+                    .padding(bottom = 32.dp)
             ) {
-                Column(Modifier.fillMaxWidth().padding(8.dp)) {
+                TextButton(onClick = { showDateDialog = true }) {
+                    Icon(painterResource(Res.drawable.ic_calendar), null, Modifier.size(18.dp))
                     Text(
-                        text = stringResource(Res.string.mood),
-                        modifier = Modifier.padding(horizontal = 4.dp),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    EntryMoodSection(currentMood = mood) { mood = it }
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            Spacer(Modifier.height(12.dp))
-            if (readingMode) {
-                SelectionContainer {
-                    Markdown(
-                        content = content.withHardLineBreaks(),
-                        modifier = Modifier.fillMaxWidth(),
-                        imageTransformer = Coil2ImageTransformerImpl,
-                        typography = defaultMarkdownTypography()
+                        text = LocalDateTimeFormatter.current.fullDate(entry.createdDate),
+                        modifier = Modifier.padding(start = 8.dp),
+                        style = MaterialTheme.typography.labelLarge
                     )
                 }
-            } else {
+                Spacer(Modifier.height(4.dp))
                 EditorTextField(
-                    value = content,
-                    onValueChange = { content = it },
-                    placeholder = stringResource(Res.string.content),
-                    minLines = 12
+                    value = entry.title,
+                    onValueChange = { viewModel.onEvent(DiaryDetailsEvent.UpdateTitle(it)) },
+                    placeholder = stringResource(Res.string.title),
+                    textStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    readOnly = readingMode
                 )
+                Spacer(Modifier.height(12.dp))
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(8.dp)) {
+                        Text(
+                            text = stringResource(Res.string.mood),
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        EntryMoodSection(currentMood = entry.mood) {
+                            viewModel.onEvent(DiaryDetailsEvent.UpdateMood(it))
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                Spacer(Modifier.height(12.dp))
+                if (readingMode) {
+                    SelectionContainer {
+                        Markdown(
+                            content = entry.content.withHardLineBreaks(),
+                            modifier = Modifier.fillMaxWidth(),
+                            imageTransformer = Coil2ImageTransformerImpl,
+                            typography = defaultMarkdownTypography()
+                        )
+                    }
+                } else {
+                    EditorTextField(
+                        value = entry.content,
+                        onValueChange = { viewModel.onEvent(DiaryDetailsEvent.UpdateContent(it)) },
+                        placeholder = stringResource(Res.string.content),
+                        minLines = 12
+                    )
+                }
             }
-        }
-        if (showDateDialog) DateTimeDialog(
-            onDismissRequest = { showDateDialog = false },
-            initialDate = date
-        ) {
-            date = it
-            showDateDialog = false
+            if (showDateDialog) DateTimeDialog(
+                onDismissRequest = { showDateDialog = false },
+                initialDate = entry.createdDate
+            ) {
+                viewModel.onEvent(DiaryDetailsEvent.UpdateDate(it))
+                showDateDialog = false
+            }
         }
         if (openDialog)
             AlertDialog(
@@ -302,8 +284,7 @@ private fun MoodItem(
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .heightIn(min = 48.dp)
-            .aspectRatio(1f)
+            .height(64.dp)
             .clip(shape)
             .background(
                 if (chosen) mood.color.copy(alpha = 0.16f)
@@ -321,7 +302,7 @@ private fun MoodItem(
             painter = painterResource(mood.iconRes),
             contentDescription = stringResource(mood.titleRes),
             tint = if (chosen) mood.color else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.size(40.dp)
         )
     }
 }

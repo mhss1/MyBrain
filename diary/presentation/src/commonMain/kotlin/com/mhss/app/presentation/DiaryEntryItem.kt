@@ -17,6 +17,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -32,13 +34,17 @@ fun LazyItemScope.DiaryEntryItem(
     modifier: Modifier = Modifier,
     entry: DiaryEntry,
     timeText: String = LocalDateTimeFormatter.current.fullDate(entry.createdDate),
+    selected: Boolean = false,
     onClick: (DiaryEntry) -> Unit
 ) {
     Card(
         onClick = { onClick(entry) },
-        modifier = modifier.animateItem(),
+        modifier = modifier.animateItem().semantics { this.selected = selected },
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        colors = CardDefaults.cardColors(
+            containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer
+            else MaterialTheme.colorScheme.surfaceContainerLow
+        ),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
     ) {
         Column(

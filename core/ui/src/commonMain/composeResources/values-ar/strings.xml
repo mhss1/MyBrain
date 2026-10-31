@@ -65,6 +65,7 @@
     <string name="no_notes_message">لا توجد ملاحظات</string>
     <string name="select_note_to_open">اختر ملاحظة لفتحها</string>
     <string name="select_task_to_open">اختر مهمة لفتحها</string>
+    <string name="select_diary_entry_to_open">اختر تدوينة لفتحها</string>
     <string name="no_entries_message">ليس لديك أي يوميات.\n اضغط على + لإضافة يومية جديدة</string>
     <string name="no_bookmarks_message">ليس لديك أي محفوظات. \n أضغط + لإضافة علامة مرجعة جديدة\n أو \n عن طريق مشاركة الرابط للتطبيق من أي متصفح</string>
     <string name="project_roadmap">خارطة التطبيق</string>

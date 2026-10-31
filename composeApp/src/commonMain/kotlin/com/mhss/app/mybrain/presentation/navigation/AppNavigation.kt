@@ -37,6 +37,7 @@ import com.mhss.app.presentation.integrations.IntegrationsScreen
 import com.mhss.app.ui.Res
 import com.mhss.app.ui.navigation.Screen
 import com.mhss.app.ui.navigation.rememberNavigator
+import com.mhss.app.ui.select_diary_entry_to_open
 import com.mhss.app.ui.select_note_to_open
 import com.mhss.app.ui.select_task_to_open
 import kotlinx.coroutines.flow.Flow
@@ -117,8 +118,12 @@ fun AppNavigation(
             entry<Screen.NoteSearchScreen>(metadata = searchTransitions) {
                 NotesSearchScreen(navigator = navigator)
             }
-            entry<Screen.DiaryScreen> {
-                DiaryScreen(navigator = navigator)
+            entry<Screen.DiaryScreen>(metadata = listPane(Res.string.select_diary_entry_to_open)) {
+                val openEntry = navigator.backStack.lastOrNull() as? Screen.DiaryDetailScreen
+                DiaryScreen(
+                    navigator = navigator,
+                    selectedEntryId = openEntry?.entryId ?: openEntry?.newEntryKey
+                )
             }
             entry<Screen.DiaryChartScreen> {
                 DiaryChartScreen()
@@ -126,10 +131,12 @@ fun AppNavigation(
             entry<Screen.DiarySearchScreen>(metadata = searchTransitions) {
                 DiarySearchScreen(navigator = navigator)
             }
-            entry<Screen.DiaryDetailScreen> { args ->
+            entry<Screen.DiaryDetailScreen>(metadata = detailPane()) { args ->
                 DiaryEntryDetailsScreen(
                     navigator = navigator,
-                    entryId = args.entryId
+                    entryId = args.entryId,
+                    newEntryKey = args.newEntryKey,
+                    showBackButton = !isShownInPanes()
                 )
             }
             entry<Screen.BookmarksScreen> {

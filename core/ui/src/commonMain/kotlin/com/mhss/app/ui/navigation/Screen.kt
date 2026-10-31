@@ -50,6 +50,7 @@ sealed class Screen : NavKey {
     @Serializable
     data class DiaryDetailScreen(
         val entryId: String? = null,
+        val newEntryKey: String? = if (entryId == null) Uuid.random().toString() else null
     ): Screen()
 
     @Serializable
