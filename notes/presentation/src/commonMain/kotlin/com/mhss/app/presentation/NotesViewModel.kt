@@ -80,7 +80,7 @@ class NotesViewModel(
                     ),
                     getPreference(
                         intPreferencesKey(PrefsConstants.NOTE_VIEW_KEY),
-                        ItemView.LIST.value
+                        ItemView.GRID.value
                     ),
                     getPreference(
                         booleanPreferencesKey(PrefsConstants.SHOW_ALL_NOTES_KEY),
@@ -141,7 +141,7 @@ class NotesViewModel(
 
     data class UiState(
         val notesSortOrder: SortOrder = SortOrder.DateModified(SortType.DESC),
-        val noteView: ItemView = ItemView.LIST,
+        val noteView: ItemView = ItemView.GRID,
         val navigateUp: Boolean = false,
         val showAllNotes: Boolean = false,
         val snackbarHostState: SnackbarHostState = SnackbarHostState(),

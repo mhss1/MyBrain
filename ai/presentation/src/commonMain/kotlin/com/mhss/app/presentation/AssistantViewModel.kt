@@ -117,7 +117,7 @@ class AssistantViewModel(
         viewModelScope.launch(exceptionHandler) {
             getPreference(
                 intPreferencesKey(PrefsConstants.NOTE_VIEW_KEY),
-                ItemView.LIST.value
+                ItemView.GRID.value
             ).onEach { value ->
                 _uiState.update { it.copy(noteView = value.toNotesView()) }
             }.collect()
@@ -331,7 +331,7 @@ class AssistantViewModel(
         val loading: Boolean = false,
         val error: AssistantResult.Failure? = null,
         val aiEnabled: Boolean = false,
-        val noteView: ItemView = ItemView.LIST,
+        val noteView: ItemView = ItemView.GRID,
         val attachments: List<AiMessageAttachment> = emptyList(),
     )
 }

@@ -2,6 +2,7 @@ package com.mhss.app.ui.navigation
 
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
+import kotlin.uuid.Uuid
 
 @Serializable
 sealed class Screen : NavKey {
@@ -36,7 +37,8 @@ sealed class Screen : NavKey {
     @Serializable
     data class NoteDetailsScreen(
         val noteId: String? = null,
-        val folderId: String? = null
+        val folderId: String? = null,
+        val newNoteKey: String? = if (noteId == null) Uuid.random().toString() else null
     ): Screen()
 
     @Serializable

@@ -91,7 +91,10 @@ fun BookmarksScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState)},
         topBar = {
-            MyBrainAppBar(stringResource(Res.string.bookmarks))
+            MyBrainAppBar(
+                title = stringResource(Res.string.bookmarks),
+                onNavigateBack = navigator::goBack
+            )
         },
         floatingActionButton = {
             LiquidFloatingActionButton(

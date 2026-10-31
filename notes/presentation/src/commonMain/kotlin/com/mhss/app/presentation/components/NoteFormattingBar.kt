@@ -4,9 +4,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -23,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.mhss.app.ui.Res
@@ -83,8 +80,7 @@ fun NoteFormattingBar(
         )
     }
 
-    val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    if (!enabled || !state.isFocused || !keyboardVisible) return
+    if (!enabled || !state.isFocused) return
 
     Surface(
         modifier = modifier.fillMaxWidth().imePadding(),

@@ -62,6 +62,7 @@ import com.mhss.app.ui.add_event
 import com.mhss.app.ui.calendar
 import com.mhss.app.ui.components.PagingLoadState
 import com.mhss.app.ui.components.PagingPlaceholder
+import com.mhss.app.ui.components.adaptive.AdaptiveTwoPaneLayout
 import com.mhss.app.ui.components.common.LiquidFloatingActionButton
 import com.mhss.app.ui.components.common.MyBrainAppBar
 import com.mhss.app.ui.go_to_settings
@@ -145,6 +146,7 @@ fun CalendarScreen(
         topBar = {
             MyBrainAppBar(
                 title = stringResource(Res.string.calendar),
+                onNavigateBack = navigator::goBack,
                 actions = {
                     if (viewMode == CalendarViewMode.List && months.isNotEmpty()) {
                         MonthDropDownMenu(
@@ -252,33 +254,33 @@ fun CalendarScreen(
                         }
                     )
                 } else {
-                    MonthlyCalendar(
-                        modifier = Modifier
-                            .padding(horizontal = 12.dp),
-                        loadedMonths = loadedMonths,
-                        onLoadMonth = viewModel::loadMonth,
-                        initialMonth = currentMonth,
-                        selectedDate = selectedDate,
-                        today = today,
-                        firstDayOfWeek = state.firstDayOfWeek,
-                        onDaySelected = { date ->
-                            viewModel.onEvent(CalendarViewModelEvent.SelectedDateChanged(date))
+                    AdaptiveTwoPaneLayout(
+                        modifier = Modifier.fillMaxSize(),
+                        first = {
+                            MonthlyCalendar(
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                                loadedMonths = loadedMonths,
+                                onLoadMonth = viewModel::loadMonth,
+                                initialMonth = currentMonth,
+                                selectedDate = selectedDate,
+                                today = today,
+                                firstDayOfWeek = state.firstDayOfWeek,
+                                onDaySelected = { date ->
+                                    viewModel.onEvent(CalendarViewModelEvent.SelectedDateChanged(date))
+                                },
+                                onMonthChanged = {
+                                    viewModel.onEvent(CalendarViewModelEvent.MonthChanged(it))
+                                }
+                            )
                         },
-                        onMonthChanged = {
-                            viewModel.onEvent(CalendarViewModelEvent.MonthChanged(it))
-                        }
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    DayEventsList(
-                        modifier = Modifier
-                            .fillMaxSize(),
-                        state = dayEventsState,
-                        selectedDate = selectedDay,
-                        onEventClick = { event ->
-                            navigator.navigate(
-                                Screen.CalendarEventDetailsScreen(
-                                    event.id
-                                )
+                        second = {
+                            DayEventsList(
+                                modifier = Modifier.fillMaxSize(),
+                                state = dayEventsState,
+                                selectedDate = selectedDay,
+                                onEventClick = { event ->
+                                    navigator.navigate(Screen.CalendarEventDetailsScreen(event.id))
+                                }
                             )
                         }
                     )

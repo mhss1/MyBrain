@@ -21,8 +21,23 @@ class Navigator(private val stack: NavBackStack<Screen>) {
         stack.add(screen)
     }
 
+    fun navigateFromList(list: Screen, screen: Screen) {
+        val listIndex = stack.lastIndexOf(list)
+        if (listIndex >= 0) popAbove(listIndex)
+        stack.add(screen)
+    }
+
     fun goBack() {
         if (stack.size > 1) stack.removeLastOrNull()
+    }
+
+    fun goBackFrom(screen: Screen) {
+        val screenIndex = stack.lastIndexOf(screen)
+        if (screenIndex > 0) popAbove(screenIndex - 1)
+    }
+
+    private fun popAbove(index: Int) {
+        while (stack.lastIndex > index) stack.removeLastOrNull()
     }
 
     fun handleDeepLink(screen: Screen) {

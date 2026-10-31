@@ -68,6 +68,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
+import com.mhss.app.domain.model.Note
 import com.mhss.app.domain.model.NoteFolder
 import com.mhss.app.preferences.domain.model.SortOrder
 import com.mhss.app.preferences.domain.model.SortType
@@ -111,13 +112,14 @@ import org.jetbrains.compose.resources.stringResource as cmpStringResource
 @Composable
 fun NotesScreen(
     navigator: Navigator,
+    selectedNoteId: String? = null,
     viewModel: NotesViewModel = koinViewModel()
 ) {
     val notes = viewModel.notes.collectAsLazyPagingItems()
     val uiState by viewModel.notesUiState.collectAsStateWithLifecycle()
-    var orderSettingsVisible by remember { mutableStateOf(false) }
+    var orderSettingsVisible by rememberSaveable { mutableStateOf(false) }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-    var openCreateFolderDialog by remember { mutableStateOf(false) }
+    var openCreateFolderDialog by rememberSaveable { mutableStateOf(false) }
     val liquidState = rememberLiquidState()
     val notesListState = rememberLazyListState()
     val notesGridState = rememberLazyStaggeredGridState()
@@ -139,9 +141,10 @@ fun NotesScreen(
         },
         topBar = {
             MyBrainAppBar(
-                if (selectedTab == 0) stringResource(Res.string.notes) else stringResource(
+                title = if (selectedTab == 0) stringResource(Res.string.notes) else stringResource(
                     Res.string.folders
-                )
+                ),
+                onNavigateBack = { navigator.goBackFrom(Screen.NotesScreen) }
             )
         },
         floatingActionButtonPosition = FabPosition.Center,
@@ -166,7 +169,7 @@ fun NotesScreen(
                     modifier = Modifier.align(Alignment.CenterEnd),
                     onClick = {
                         if (selectedTab == 0) {
-                            navigator.navigate(Screen.NoteDetailsScreen())
+                            navigator.navigateFromList(Screen.NotesScreen, Screen.NoteDetailsScreen())
                         } else {
                             openCreateFolderDialog = true
                         }
@@ -242,14 +245,8 @@ fun NotesScreen(
                                     notes[index]?.let { note ->
                                         NoteCard(
                                             note = note,
-                                            onClick = {
-                                                navigator.navigate(
-                                                    Screen.NoteDetailsScreen(
-                                                        noteId = note.id,
-                                                        folderId = note.folderId
-                                                    )
-                                                )
-                                            },
+                                            selected = note.id == selectedNoteId,
+                                            onClick = { navigator.openNote(Screen.NotesScreen, note) },
                                             modifier = Modifier.animateItem()
                                         )
                                     } ?: PagingPlaceholder()
@@ -268,14 +265,8 @@ fun NotesScreen(
                                         key(note.id) {
                                             NoteCard(
                                                 note = note,
-                                                onClick = {
-                                                    navigator.navigate(
-                                                        Screen.NoteDetailsScreen(
-                                                            noteId = note.id,
-                                                            folderId = note.folderId
-                                                        )
-                                                    )
-                                                },
+                                                selected = note.id == selectedNoteId,
+                                                onClick = { navigator.openNote(Screen.NotesScreen, note) },
                                                 modifier = Modifier.padding(bottom = 12.dp)
                                             )
                                         }
@@ -290,11 +281,7 @@ fun NotesScreen(
                     folders = viewModel.folders.collectAsLazyPagingItems(),
                     state = foldersGridState
                 ) {
-                    navigator.navigate(
-                        Screen.NoteFolderDetailsScreen(
-                            folderId = it.id
-                        )
-                    )
+                    navigator.navigateFromList(Screen.NotesScreen, Screen.NoteFolderDetailsScreen(folderId = it.id))
                 }
                 if (openCreateFolderDialog)
                     CreateFolderDialog(
@@ -313,6 +300,10 @@ fun NotesScreen(
     }
 }
 
+internal fun Navigator.openNote(list: Screen, note: Note) {
+    navigateFromList(list, Screen.NoteDetailsScreen(noteId = note.id, folderId = note.folderId))
+}
+
 @Composable
 fun FoldersTab(
     folders: LazyPagingItems<NoteFolder>,
@@ -322,7 +313,7 @@ fun FoldersTab(
     PagingLoadState(folders)
     LazyVerticalGrid(
         state = state,
-        columns = GridCells.Fixed(2),
+        columns = GridCells.Adaptive(150.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(
@@ -515,7 +506,7 @@ fun CreateFolderDialog(
     onCreate: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var name by remember { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = { onDismiss() },
         title = {

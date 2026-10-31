@@ -67,6 +67,7 @@ import com.mhss.app.ui.Res
 import com.mhss.app.ui.auto_format
 import com.mhss.app.ui.cancel
 import com.mhss.app.ui.change_folder
+import com.mhss.app.ui.components.adaptive.readableContentWidth
 import com.mhss.app.ui.components.common.DetailAppBar
 import com.mhss.app.ui.components.common.EditorTextField
 import com.mhss.app.ui.components.common.defaultMarkdownTypography
@@ -110,6 +111,7 @@ fun NoteDetailsScreen(
     navigator: Navigator,
     noteId: String?,
     folderId: String?,
+    showBackButton: Boolean = true,
     viewModel: NoteDetailsViewModel = koinViewModel(
         parameters = { parametersOf(noteId.orEmpty(), folderId.orEmpty()) }
     ),
@@ -161,6 +163,7 @@ fun NoteDetailsScreen(
         topBar = {
             DetailAppBar(
                 onNavigateBack = { navigator.goBack() },
+                showBackButton = showBackButton,
                 actions = {
                     IconButton(onClick = { showShareMenu = true }) {
                         Icon(
@@ -224,6 +227,7 @@ fun NoteDetailsScreen(
         Column(
             Modifier
                 .fillMaxSize()
+                .readableContentWidth()
                 .padding(paddingValues)
                 .consumeWindowInsets(paddingValues)
                 .liquefiable(liquidState)

@@ -34,8 +34,10 @@ import com.mhss.app.presentation.TasksScreen
 import com.mhss.app.presentation.TasksSearchScreen
 import com.mhss.app.presentation.backup.ImportExportScreen
 import com.mhss.app.presentation.integrations.IntegrationsScreen
+import com.mhss.app.ui.Res
 import com.mhss.app.ui.navigation.Screen
 import com.mhss.app.ui.navigation.rememberNavigator
+import com.mhss.app.ui.select_note_to_open
 import kotlinx.coroutines.flow.Flow
 
 @Composable
@@ -58,9 +60,12 @@ fun AppNavigation(
     LaunchedEffect(navigator, navigationRequests) {
         navigationRequests.collect(navigator::handleDeepLink)
     }
+    val listDetailStrategy = rememberListDetailStrategy()
+    val openNote = navigator.backStack.lastOrNull() as? Screen.NoteDetailsScreen
     NavDisplay(
         backStack = navigator.backStack,
         onBack = navigator::goBack,
+        sceneStrategies = listOf(listDetailStrategy),
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
@@ -91,14 +96,18 @@ fun AppNavigation(
             entry<Screen.TaskSearchScreen>(metadata = searchTransitions) {
                 TasksSearchScreen(navigator = navigator)
             }
-            entry<Screen.NotesScreen> {
-                NotesScreen(navigator = navigator)
+            entry<Screen.NotesScreen>(metadata = listPane(Res.string.select_note_to_open)) {
+                NotesScreen(
+                    navigator = navigator,
+                    selectedNoteId = openNote?.noteId
+                )
             }
-            entry<Screen.NoteDetailsScreen> { args ->
+            entry<Screen.NoteDetailsScreen>(metadata = detailPane()) { args ->
                 NoteDetailsScreen(
                     navigator = navigator,
                     noteId = args.noteId,
-                    folderId = args.folderId
+                    folderId = args.folderId,
+                    showBackButton = !isShownInPanes()
                 )
             }
             entry<Screen.NoteSearchScreen>(metadata = searchTransitions) {
@@ -141,10 +150,12 @@ fun AppNavigation(
                     initialStartMillis = args.initialStartMillis
                 )
             }
-            entry<Screen.NoteFolderDetailsScreen> { args ->
+            entry<Screen.NoteFolderDetailsScreen>(metadata = listPane(Res.string.select_note_to_open)) { args ->
                 NoteFolderDetailsScreen(
                     navigator = navigator,
-                    id = args.folderId
+                    id = args.folderId,
+                    selectedNoteId = openNote?.noteId,
+                    isNoteOpen = openNote != null
                 )
             }
             entry<Screen.ImportExportScreen> {

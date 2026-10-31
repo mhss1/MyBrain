@@ -27,7 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -67,15 +67,18 @@ import org.koin.core.parameter.parametersOf
 fun NoteFolderDetailsScreen(
     navigator: Navigator,
     id: String,
+    selectedNoteId: String? = null,
+    isNoteOpen: Boolean = false,
     viewModel: NoteFolderDetailsViewModel = koinViewModel(parameters = { parametersOf(id) })
 ) {
+    val folderScreen = Screen.NoteFolderDetailsScreen(id)
     val notes = viewModel.folderNotes.collectAsLazyPagingItems()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val folder = uiState.folder
     val snackbarHostState = uiState.snackbarHostState
 
-    var openDeleteDialog by remember { mutableStateOf(false) }
-    var openEditDialog by remember { mutableStateOf(false) }
+    var openDeleteDialog by rememberSaveable { mutableStateOf(false) }
+    var openEditDialog by rememberSaveable { mutableStateOf(false) }
 
     val liquidState = rememberLiquidState()
     LaunchedEffect(uiState.navigateUp) {
@@ -88,8 +91,9 @@ fun NoteFolderDetailsScreen(
         topBar = {
             MyBrainAppBar(
                 title = folder?.name ?: "",
+                onNavigateBack = { navigator.goBackFrom(folderScreen) },
                 actions = {
-                    IconButton(onClick = { openDeleteDialog = true }) {
+                    IconButton(onClick = { openDeleteDialog = true }, enabled = !isNoteOpen) {
                         Icon(painterResource(Res.drawable.ic_delete), stringResource(Res.string.delete_folder))
                     }
                     IconButton(onClick = { openEditDialog = true }) {
@@ -101,9 +105,7 @@ fun NoteFolderDetailsScreen(
         floatingActionButton = {
             LiquidFloatingActionButton(
                 onClick = {
-                    navigator.navigate(
-                        Screen.NoteDetailsScreen(folderId = id)
-                    )
+                    navigator.navigateFromList(folderScreen, Screen.NoteDetailsScreen(folderId = id))
                 },
                 iconPainter = painterResource(Res.drawable.ic_add),
                 contentDescription = stringResource(Res.string.add_note),
@@ -129,14 +131,8 @@ fun NoteFolderDetailsScreen(
                         notes[index]?.let { note ->
                             NoteCard(
                                 note = note,
-                                onClick = {
-                                    navigator.navigate(
-                                        Screen.NoteDetailsScreen(
-                                            noteId = note.id,
-                                            folderId = id
-                                        )
-                                    )
-                                }
+                                selected = note.id == selectedNoteId,
+                                onClick = { navigator.openNote(folderScreen, note) }
                             )
                         } ?: PagingPlaceholder()
                     }
@@ -159,14 +155,8 @@ fun NoteFolderDetailsScreen(
                             key(note.id) {
                                 NoteCard(
                                     note = note,
-                                    onClick = {
-                                        navigator.navigate(
-                                            Screen.NoteDetailsScreen(
-                                                noteId = note.id,
-                                                folderId = id
-                                            )
-                                        )
-                                    },
+                                    selected = note.id == selectedNoteId,
+                                    onClick = { navigator.openNote(folderScreen, note) },
                                     modifier = Modifier
                                         .animateItem()
                                         .height(220.dp)
@@ -212,7 +202,7 @@ fun NoteFolderDetailsScreen(
                 }
             )
         if (openEditDialog) {
-            var folderName by remember { mutableStateOf(folder?.name ?: "") }
+            var folderName by rememberSaveable { mutableStateOf(folder?.name ?: "") }
             AlertDialog(
                 onDismissRequest = { openEditDialog = false },
                 title = {

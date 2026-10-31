@@ -89,6 +89,7 @@ fun DiaryScreen(
         topBar = {
             MyBrainAppBar(
                 title = stringResource(Res.string.diary),
+                onNavigateBack = navigator::goBack,
                 actions = {
                     IconButton(onClick = {
                         navigator.navigate(Screen.DiaryChartScreen)

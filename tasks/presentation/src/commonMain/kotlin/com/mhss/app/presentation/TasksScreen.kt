@@ -99,7 +99,10 @@ fun TasksScreen(
     Scaffold(
         snackbarHost = { LocalisedSnackbarHost(snackbarHostState) },
         topBar = {
-            MyBrainAppBar(stringResource(Res.string.tasks))
+            MyBrainAppBar(
+                title = stringResource(Res.string.tasks),
+                onNavigateBack = navigator::goBack
+            )
         },
         floatingActionButton = {
             AnimatedVisibility(!showAddTaskCard) {

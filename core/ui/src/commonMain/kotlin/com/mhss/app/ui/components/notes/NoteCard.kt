@@ -24,6 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -41,6 +43,7 @@ import org.jetbrains.compose.resources.stringResource
 fun NoteCard(
     modifier: Modifier = Modifier,
     note: Note,
+    selected: Boolean = false,
     onClick: (Note) -> Unit,
 ) {
     val formatter = LocalDateTimeFormatter.current
@@ -48,9 +51,14 @@ fun NoteCard(
         derivedStateOf { formatter.formatDateDependingOnDay(note.updatedDate) }
     }
     Card(
-        modifier = modifier,
+        modifier = modifier.semantics { this.selected = selected },
         shape = RoundedCornerShape(20.dp),
         elevation = CardDefaults.elevatedCardElevation(4.dp),
+        colors = if (selected) {
+            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+        } else {
+            CardDefaults.cardColors()
+        },
         onClick = { onClick(note) }
     ) {
         Column(
