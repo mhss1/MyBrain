@@ -10,6 +10,7 @@ import ai.koog.prompt.params.LLMParams
 import com.mhss.app.domain.baseChatSystemMessage
 import com.mhss.app.domain.model.AiMessage
 import com.mhss.app.domain.toolsSystemMessage
+import com.mhss.app.domain.visualizationToolInstructions
 import com.mhss.app.preferences.domain.model.AiProvider
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -190,7 +191,10 @@ internal fun Long.formatDateTimeForLLM() =
 
 fun buildChatSystemMessage(toolsEnabled: Boolean) = buildString {
     appendLine(baseChatSystemMessage)
-    if (toolsEnabled) appendLine(toolsSystemMessage)
+    if (toolsEnabled) {
+        appendLine(toolsSystemMessage)
+        appendLine(visualizationToolInstructions)
+    }
     append("Current date & time: ")
     appendLine(currentLocalDateTime().format(llmDateTimeWithDayNameFormat))
     append("Time zone: "); append(currentTimeZone)

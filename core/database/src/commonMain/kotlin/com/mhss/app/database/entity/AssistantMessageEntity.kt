@@ -35,7 +35,8 @@ data class AssistantMessageMetadata(
     @SerialName("attachmentsText") val attachmentsText: String? = null,
     @SerialName("toolCall") val toolCall: ToolCallMetadata? = null,
     @SerialName("attachments") val attachments: List<AssistantAttachmentDto>? = null,
-    @SerialName("toolPreviews") val toolPreviews: List<ToolPreview>? = null
+    @SerialName("toolPreviews") val toolPreviews: List<ToolPreview>? = null,
+    @SerialName("visualization") val visualization: String? = null
 )
 
 @Serializable

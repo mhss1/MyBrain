@@ -29,11 +29,14 @@ import com.mhss.app.data.tools.SearchTasksResult
 import com.mhss.app.data.tools.TaskIdResult
 import com.mhss.app.data.tools.TaskIdsResult
 import com.mhss.app.data.tools.TaskResult
+import com.mhss.app.data.tools.VisualizeResult
 import com.mhss.app.domain.model.AiMessage
 import com.mhss.app.domain.model.ToolCallResultObject
 import com.mhss.app.domain.use_case.GetCalendarEventByIdUseCase
 import com.mhss.app.domain.use_case.GetNoteUseCase
 import com.mhss.app.domain.use_case.GetTaskByIdUseCase
+import com.mhss.app.visualization.VISUALIZE_TOOL_NAME
+import com.mhss.app.visualization.VisualizationCodec
 import kotlinx.serialization.json.Json
 import org.koin.core.annotation.Single
 import kotlin.uuid.ExperimentalUuidApi
@@ -80,6 +83,10 @@ class AiToolExecutor(
         toolResult: Any?
     ): ToolCallResultObject? = runCatching {
         when (toolName) {
+            VISUALIZE_TOOL_NAME -> {
+                val result = json.decodeFromString<VisualizeResult>(resultJson)
+                ToolCallResultObject.Visualization(VisualizationCodec.decode(result.definition))
+            }
             SEARCH_NOTES_TOOL ->  {
                 val searchResult = json.decodeFromString<SearchNotesResult>(resultJson)
                 if (searchResult.notes.size == 1) {

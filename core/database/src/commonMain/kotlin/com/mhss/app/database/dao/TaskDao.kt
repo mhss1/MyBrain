@@ -11,6 +11,7 @@ import androidx.room3.Update
 import androidx.room3.Upsert
 import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
 import com.mhss.app.database.entity.TaskEntity
+import com.mhss.app.database.entity.TaskPriorityCount
 import com.mhss.app.domain.model.TaskSummary
 import kotlinx.coroutines.flow.Flow
 
@@ -47,6 +48,18 @@ interface TaskDao {
 
     @Query("SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN is_completed = 1 THEN 1 ELSE 0 END), 0) AS completed FROM tasks WHERE created_date > :createdAfter")
     fun getTaskSummary(createdAfter: Long): Flow<TaskSummary>
+
+    @Query("SELECT * FROM tasks WHERE is_completed = 0 AND dueDate >= :start AND dueDate < :end ORDER BY dueDate ASC LIMIT :limit")
+    fun getIncompleteTasksDueBetween(start: Long, end: Long, limit: Int): Flow<List<TaskEntity>>
+
+    @Query("SELECT COUNT(*) FROM tasks WHERE is_completed = 0 AND dueDate >= :start AND dueDate < :end")
+    fun countIncompleteTasksDueBetween(start: Long, end: Long): Flow<Int>
+
+    @Query("SELECT priority, COUNT(*) AS count FROM tasks WHERE is_completed = 0 GROUP BY priority")
+    fun countIncompleteTasksByPriority(): Flow<List<TaskPriorityCount>>
+
+    @Query("SELECT updated_date FROM tasks WHERE is_completed = 1 AND updated_date >= :since")
+    fun getCompletedTaskDates(since: Long): Flow<List<Long>>
 
     @Query("SELECT * FROM tasks")
     suspend fun getAllFullTasks(): List<TaskEntity>

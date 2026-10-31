@@ -51,6 +51,10 @@ interface NoteDao {
         noteQuery(if (showAllNotes) null else "folder_id IS NULL", orderBy, order, limit = limit)
     )
 
+    fun getRecentNotes(limit: Int): Flow<List<NoteEntity>> = observeNotes(
+        noteQuery(null, NoteOrder.UPDATED_DATE, QueryOrder.DESC, limit = limit, pinnedFirst = false)
+    )
+
     @Query("SELECT * FROM notes")
     suspend fun getAllFullNotes(): List<NoteEntity>
 
@@ -149,9 +153,11 @@ private fun noteQuery(
     orderBy: NoteOrder,
     order: QueryOrder,
     limit: Int? = null,
+    pinnedFirst: Boolean = true,
     bind: (androidx.sqlite.SQLiteStatement) -> Unit = {}
 ): RoomRawQuery {
     val whereSql = where?.let { " WHERE $it" }.orEmpty()
+    val pinnedSql = if (pinnedFirst) "pinned DESC, " else ""
     val column = when (orderBy) {
         NoteOrder.TITLE -> "title COLLATE NOCASE"
         else -> orderBy.column
@@ -161,7 +167,7 @@ private fun noteQuery(
         " LIMIT $it"
     }.orEmpty()
     return RoomRawQuery(
-        "SELECT title, SUBSTR(content, 1, 150) AS content, created_date, updated_date, pinned, folder_id, id, sync_seq FROM notes$whereSql ORDER BY pinned DESC, $column ${order.sql}$limitSql",
+        "SELECT title, SUBSTR(content, 1, 150) AS content, created_date, updated_date, pinned, folder_id, id, sync_seq FROM notes$whereSql ORDER BY $pinnedSql$column ${order.sql}$limitSql",
         bind
     )
 }

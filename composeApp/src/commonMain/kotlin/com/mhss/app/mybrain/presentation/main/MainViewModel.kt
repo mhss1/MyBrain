@@ -1,80 +1,30 @@
 package com.mhss.app.mybrain.presentation.main
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.mhss.app.domain.model.DiaryChartPoint
-import com.mhss.app.domain.model.Task
-import com.mhss.app.domain.model.TaskSummary
-import com.mhss.app.domain.use_case.CalendarEventsDay
-import com.mhss.app.domain.use_case.GetDiaryForChartUseCase
-import com.mhss.app.domain.use_case.GetAllEventsUseCase
-import com.mhss.app.domain.use_case.GetAllTasksUseCase
-import com.mhss.app.domain.use_case.GetTaskSummaryUseCase
-import com.mhss.app.domain.use_case.UpdateTaskCompletedUseCase
+import com.mhss.app.mybrain.sync.SyncOrchestrator
 import com.mhss.app.preferences.PrefsConstants
-import com.mhss.app.preferences.domain.model.SortOrder
-import com.mhss.app.preferences.domain.model.SortType
 import com.mhss.app.preferences.domain.model.booleanPreferencesKey
 import com.mhss.app.preferences.domain.model.intPreferencesKey
-import com.mhss.app.preferences.domain.model.stringSetPreferencesKey
-import com.mhss.app.preferences.domain.model.toInt
-import com.mhss.app.preferences.domain.model.toSortOrder
 import com.mhss.app.preferences.domain.use_case.GetPreferenceUseCase
 import com.mhss.app.preferences.domain.use_case.SavePreferenceUseCase
 import com.mhss.app.ui.AppFont
 import com.mhss.app.ui.FontSizeSettings
 import com.mhss.app.ui.StartUpScreenSettings
 import com.mhss.app.ui.ThemeSettings
-import com.mhss.app.ui.toIntList
-import com.mhss.app.mybrain.sync.SyncOrchestrator
-import androidx.paging.PagingData
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import androidx.paging.cachedIn
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.koin.core.annotation.KoinViewModel
 
 @KoinViewModel
 class MainViewModel(
     private val getPreference: GetPreferenceUseCase,
-    private val savePreference: SavePreferenceUseCase,
-    private val getAllTasks: GetAllTasksUseCase,
-    private val getTaskSummary: GetTaskSummaryUseCase,
-    private val getDiaryForChart: GetDiaryForChartUseCase,
-    private val completeTask: UpdateTaskCompletedUseCase,
-    private val getAllEventsUseCase: GetAllEventsUseCase,
-    private val syncOrchestrator: SyncOrchestrator
+    private val savePreference: Lazy<SavePreferenceUseCase>,
+    private val syncOrchestrator: Lazy<SyncOrchestrator>
 ) : ViewModel() {
 
-    var uiState by mutableStateOf(UiState())
-        private set
-
     fun syncAll() {
-        syncOrchestrator.syncAllAsync()
+        syncOrchestrator.value.syncAllAsync()
     }
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val dashboardTasks: Flow<PagingData<Task>> = combine(
-        getPreference(
-            intPreferencesKey(PrefsConstants.TASKS_ORDER_KEY),
-            SortOrder.DueDate(SortType.ASC).toInt()
-        ),
-        getPreference(
-            booleanPreferencesKey(PrefsConstants.SHOW_COMPLETED_TASKS_KEY),
-            false
-        )
-    ) { order, showCompleted ->
-        order.toSortOrder() to showCompleted
-    }.flatMapLatest { (sortOrder, showCompleted) ->
-        getAllTasks.paged(sortOrder, showCompleted)
-    }.cachedIn(viewModelScope)
 
     val lockApp = getPreference(booleanPreferencesKey(PrefsConstants.LOCK_APP_KEY), false)
     val themeMode = getPreference(intPreferencesKey(PrefsConstants.SETTINGS_THEME_KEY), ThemeSettings.AUTO.value)
@@ -84,50 +34,8 @@ class MainViewModel(
     val blockScreenshots = getPreference(booleanPreferencesKey(PrefsConstants.BLOCK_SCREENSHOTS_KEY), false)
     val useMaterialYou = getPreference(booleanPreferencesKey(PrefsConstants.SETTINGS_MATERIAL_YOU), false)
 
-    fun onDashboardEvent(event: DashboardEvent) {
-        when(event) {
-            is DashboardEvent.ReadPermissionChanged -> {
-                if (event.hasPermission)
-                    getCalendarEvents()
-            }
-            is DashboardEvent.CompleteTask -> viewModelScope.launch {
-                completeTask(event.task, event.isCompleted)
-            }
-            DashboardEvent.InitAll -> collectDashboardData()
-        }
-    }
-
-    data class UiState(
-        val dashBoardEvents: List<CalendarEventsDay> = emptyList(),
-        val taskSummary: TaskSummary = TaskSummary(0, 0),
-        val dashBoardEntries: List<DiaryChartPoint> = emptyList()
-    )
-
-    private fun getCalendarEvents() = viewModelScope.launch {
-        val excluded = getPreference(
-            stringSetPreferencesKey(PrefsConstants.EXCLUDED_CALENDARS_KEY),
-            emptySet()
-        ).first()
-        val events = getAllEventsUseCase(excluded.toIntList())
-        uiState = uiState.copy(
-            dashBoardEvents = events.eventDays
-        )
-    }
-
-    private fun collectDashboardData() = viewModelScope.launch {
-        combine(
-            getTaskSummary(),
-            getDiaryForChart(Long.MIN_VALUE, Long.MAX_VALUE)
-        ) { summary, entries ->
-            uiState = uiState.copy(
-                dashBoardEntries = entries,
-                taskSummary = summary
-            )
-        }.collect()
-    }
-
     fun disableAppLock() = viewModelScope.launch {
-        savePreference(booleanPreferencesKey(PrefsConstants.LOCK_APP_KEY), false)
+        savePreference.value(booleanPreferencesKey(PrefsConstants.LOCK_APP_KEY), false)
     }
 
 }

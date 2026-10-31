@@ -22,10 +22,14 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.toLocalDateTime
 import org.koin.core.annotation.Named
 import org.koin.core.annotation.Single
 import java.util.Locale
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
 import java.util.TimeZone as JavaTimeZone
 
 @Single
@@ -48,7 +52,8 @@ class CalendarRepositoryImpl(
     override suspend fun getEvents(
         excludedCalendars: List<Int>,
         until: Long?,
-        limit: Int?
+        limit: Int?,
+        endsAfter: Long?
     ): List<CalendarEvent> {
         return withContext(ioDispatcher) {
             val instancesProjection = getCalendarEventsProjection()
@@ -60,12 +65,22 @@ class CalendarRepositoryImpl(
             ContentUris.appendId(builder, endM)
 
             val selectionParts = mutableListOf<String>()
-            selectionParts += "${CalendarContract.Instances.BEGIN} >= ?"
+            val instancesSelectionArgs = if (endsAfter == null) {
+                selectionParts += "${CalendarContract.Instances.BEGIN} >= ?"
+                arrayOf(startM.toString())
+            } else {
+                val localDate = Instant.fromEpochMilliseconds(endsAfter)
+                    .toLocalDateTime(TimeZone.currentSystemDefault()).date
+                val allDayCutoff = localDate.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
+                selectionParts +=
+                    "((${CalendarContract.Instances.ALL_DAY} = 0 AND ${CalendarContract.Instances.END} > ?) OR " +
+                        "(${CalendarContract.Instances.ALL_DAY} = 1 AND ${CalendarContract.Instances.END} > ?))"
+                arrayOf(endsAfter.toString(), allDayCutoff.toString())
+            }
             if (excludedCalendars.isNotEmpty()) {
                 selectionParts += "${CalendarContract.Instances.CALENDAR_ID} NOT IN (${excludedCalendars.joinToString(",")})"
             }
             val instancesSelection = selectionParts.joinToString(" AND ")
-            val instancesSelectionArgs = arrayOf(startM.toString())
 
             val curI = contentResolver.query(
                 builder.build(),

@@ -29,6 +29,7 @@ kotlin {
                 implementation(projects.notes.domain)
                 implementation(projects.settings.domain)
                 implementation(projects.core.datetime)
+                implementation(projects.core.visualization)
                 implementation(projects.core.preferences)
 
                 implementation(project.dependencies.platform(libs.koin.bom))

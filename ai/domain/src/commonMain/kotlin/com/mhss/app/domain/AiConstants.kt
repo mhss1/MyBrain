@@ -1,6 +1,12 @@
 package com.mhss.app.domain
 
 const val MAX_CONSECUTIVE_TOOL_CALLS = 15
+const val MAX_VISUALIZATION_ATTEMPTS = 2
+const val MAX_DASHBOARD_WIDGETS = 50
+const val LIVE_ITEM_DETAIL_LENGTH = 200
+const val MAX_STREAK_DAYS = 365
+const val MIN_DAY_CHANGE_DELAY_MILLIS = 1_000L
+const val MIN_EVENT_REFRESH_DELAY_MILLIS = 1_000L
 
 val baseChatSystemMessage = """
     You are a personal AI assistant.

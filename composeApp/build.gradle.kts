@@ -55,6 +55,7 @@ kotlin {
                 implementation(projects.core.alarm)
                 implementation(projects.core.database)
                 implementation(projects.localSync)
+                implementation(projects.core.visualization)
                 implementation(projects.core.preferences)
                 implementation(projects.core.storage)
                 implementation(projects.core.datetime)
@@ -69,6 +70,7 @@ kotlin {
 
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.kotlinx.coroutines.core)
+                implementation(libs.reorderable)
             }
         }
         androidMain {

@@ -48,6 +48,7 @@ import com.mhss.app.domain.model.CalendarEvent
 import com.mhss.app.domain.model.Note
 import com.mhss.app.domain.model.Task
 import com.mhss.app.domain.model.ToolCallResultObject
+import com.mhss.app.presentation.visualization.VisualizationCard
 import com.mhss.app.ui.Res
 import com.mhss.app.ui.components.common.defaultMarkdownTypography
 import com.mhss.app.ui.copy
@@ -58,6 +59,8 @@ import com.mhss.app.ui.ic_tools
 import com.mhss.app.ui.preview.BasePreview
 import com.mhss.app.ui.tool_call_content
 import com.mhss.app.ui.tool_call_result
+import com.mhss.app.visualization.VISUALIZATION_CATALOG_TOOL_NAME
+import com.mhss.app.visualization.VisualInteraction
 import com.mikepenz.markdown.coil2.Coil2ImageTransformerImpl
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.markdownColor
@@ -71,19 +74,22 @@ fun LazyItemScope.MessageCard(
     onNoteClick: (Note) -> Unit = {},
     onTaskClick: (Task) -> Unit = {},
     onEventClick: (CalendarEvent) -> Unit = {},
+    onVisualInteraction: (VisualInteraction) -> Unit = {},
 ) {
     when (message) {
         is AiMessage.UserMessage -> UserMessageCard(message = message, onCopy = onCopy)
         is AiMessage.AssistantMessage -> AssistantMessageCard(message = message, onCopy = onCopy)
-        is AiMessage.ToolCall -> {
+        is AiMessage.ToolCall -> if (message.name != VISUALIZATION_CATALOG_TOOL_NAME) {
             Column {
-                ToolCallCard(toolCall = message)
+                if (message.resultObject !is ToolCallResultObject.Visualization) ToolCallCard(toolCall = message)
                 message.resultObject?.let {
                     ToolCallResultPreview(
                         resultObject = it,
                         onNoteClick = onNoteClick,
                         onTaskClick = onTaskClick,
-                        onEventClick = onEventClick
+                        onEventClick = onEventClick,
+                        instanceId = message.uuid,
+                        onVisualInteraction = onVisualInteraction
                     )
                 }
             }
@@ -310,8 +316,17 @@ private fun ToolCallResultPreview(
     onNoteClick: (Note) -> Unit,
     onTaskClick: (Task) -> Unit,
     onEventClick: (CalendarEvent) -> Unit,
+    instanceId: String,
+    onVisualInteraction: (VisualInteraction) -> Unit,
 ) {
     when (resultObject) {
+        is ToolCallResultObject.Visualization -> VisualizationCard(
+            visualization = resultObject.visualization,
+            instanceId = "chat-visualization-$instanceId",
+            modifier = Modifier.padding(horizontal = 4.dp),
+            pinnable = true,
+            onInteraction = onVisualInteraction
+        )
         is ToolCallResultObject.Notes -> {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),

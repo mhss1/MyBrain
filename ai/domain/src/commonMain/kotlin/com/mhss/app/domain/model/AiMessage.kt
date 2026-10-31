@@ -1,5 +1,7 @@
 package com.mhss.app.domain.model
 
+import com.mhss.app.visualization.Visualization as VisualizationDefinition
+
 sealed interface AiMessage {
 
     val uuid: String
@@ -36,6 +38,7 @@ sealed interface AiMessage {
 }
 
 sealed interface ToolCallResultObject {
+    data class Visualization(val visualization: VisualizationDefinition): ToolCallResultObject
     data class Notes(val notes: List<Note>): ToolCallResultObject
     data class Tasks(val tasks: List<Task>): ToolCallResultObject
     data class CalendarEvents(val events: List<CalendarEvent>): ToolCallResultObject

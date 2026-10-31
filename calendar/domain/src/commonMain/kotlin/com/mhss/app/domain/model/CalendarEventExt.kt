@@ -4,6 +4,7 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.ExperimentalTime
@@ -21,6 +22,12 @@ fun CalendarEvent.effectiveDateRange(localTz: TimeZone): Pair<LocalDate, LocalDa
     val endDate = if (rawEndDate > startDate && endDateTime.time == midnight)
         rawEndDate.minus(1, DateTimeUnit.DAY) else rawEndDate
     return startDate to endDate
+}
+
+fun CalendarEvent.effectiveEndMillis(timeZone: TimeZone): Long {
+    if (!allDay) return end
+    val endDate = Instant.fromEpochMilliseconds(end).toLocalDateTime(TimeZone.UTC).date
+    return endDate.atStartOfDayIn(timeZone).toEpochMilliseconds()
 }
 
 private val midnight = LocalTime(0, 0)

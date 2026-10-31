@@ -17,6 +17,7 @@ kotlin {
         commonMain {
             dependencies {
                 implementation(projects.ai.domain)
+                implementation(projects.core.visualization)
                 implementation(projects.core.preferences)
                 implementation(projects.core.database)
                 implementation(projects.core.datetime)

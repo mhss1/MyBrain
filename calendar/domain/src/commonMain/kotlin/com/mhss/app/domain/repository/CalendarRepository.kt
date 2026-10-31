@@ -11,7 +11,8 @@ interface CalendarRepository {
     suspend fun getEvents(
         excludedCalendars: List<Int> = emptyList(),
         until: Long? = null,
-        limit: Int? = null
+        limit: Int? = null,
+        endsAfter: Long? = null
     ): List<CalendarEvent>
 
     suspend fun getEvents(start: Long, end: Long, excludedCalendars: List<Int> = emptyList()): List<CalendarEvent>

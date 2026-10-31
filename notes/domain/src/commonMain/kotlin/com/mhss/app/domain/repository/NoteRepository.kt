@@ -26,6 +26,8 @@ interface NoteRepository {
 
     fun getLimitedNotes(sortOrder: SortOrder, showAllNotes: Boolean, limit: Int): Flow<List<Note>>
 
+    fun getRecentNotes(limit: Int): Flow<List<Note>>
+
     suspend fun getAllFullNotes(): List<Note>
 
     suspend fun getFullNotesPage(afterId: String, limit: Int): List<Note>

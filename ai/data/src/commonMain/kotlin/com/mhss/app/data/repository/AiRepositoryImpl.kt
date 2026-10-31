@@ -33,6 +33,7 @@ import com.mhss.app.data.tools.CalendarToolSet
 import com.mhss.app.data.tools.DiaryToolSet
 import com.mhss.app.data.tools.NoteToolSet
 import com.mhss.app.data.tools.TaskToolSet
+import com.mhss.app.data.tools.VisualizationToolSet
 import com.mhss.app.domain.MAX_CONSECUTIVE_TOOL_CALLS
 import com.mhss.app.domain.gemininano.GeminiNanoService
 import com.mhss.app.domain.gemininano.toGeminiNanoMode
@@ -51,33 +52,33 @@ import com.mhss.app.preferences.domain.use_case.GetPreferenceUseCase
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.io.IOException
 import org.koin.core.annotation.Factory
-import org.koin.core.annotation.Named
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 @Factory
 class AiRepositoryImpl(
     private val getPreferenceUseCase: GetPreferenceUseCase,
-    @Named("applicationScope") private val applicationScope: CoroutineScope,
     private val noteToolSet: NoteToolSet,
     private val taskToolSet: TaskToolSet,
     private val calendarToolSet: CalendarToolSet,
     private val diaryToolSet: DiaryToolSet,
     private val bookmarkToolSet: BookmarkToolSet,
+    private val visualizationToolSet: VisualizationToolSet,
     private val toolExecutor: AiToolExecutor,
     private val geminiNanoService: GeminiNanoService,
     private val geminiNanoChatClient: GeminiNanoChatClient
 ) : AiRepository {
     private val toolRegistry = ToolRegistry {
+        tools(visualizationToolSet.tools)
         tools(noteToolSet.tools)
         tools(taskToolSet.tools)
         tools(calendarToolSet.tools)
@@ -92,13 +93,11 @@ class AiRepositoryImpl(
     private var selectedProvider: AiProvider = AiProvider.None
     private var geminiNanoModel: String = AiProvider.GeminiNano.defaultModel.orEmpty()
 
-    init {
-        applicationScope.launch {
-            configureAiClient()
-        }
-    }
+    private val configurationMutex = Mutex()
+    private var configuration: AiClientConfiguration? = null
 
     override fun sendPrompt(prompt: String): Flow<String> = flow {
+        ensureAiClientConfigured()
         if (selectedProvider == AiProvider.GeminiNano) {
             try {
                 geminiNanoService.sendPrompt(
@@ -142,6 +141,7 @@ class AiRepositoryImpl(
 
     @OptIn(InternalAgentToolsApi::class, ExperimentalUuidApi::class)
     override fun sendMessage(messages: List<AiMessage>): Flow<AiMessage> = flow {
+        ensureAiClientConfigured()
         var currentMessages = messages
         var consecutiveToolCalls = 0
 
@@ -224,68 +224,46 @@ class AiRepositoryImpl(
         }
     }.flowOn(Dispatchers.IO)
 
-    private suspend fun configureAiClient() {
-        val aiProvider = getPreferenceUseCase(
-            intPreferencesKey(AI_PROVIDER_KEY),
-            AiProvider.None.id
-        ).first().toAiProvider()
+    private suspend fun ensureAiClientConfigured() = configurationMutex.withLock {
+        val provider = getPreferenceUseCase(intPreferencesKey(AI_PROVIDER_KEY), AiProvider.None.id)
+            .first().toAiProvider()
+        val enabled = getPreferenceUseCase(booleanPreferencesKey(AI_TOOLS_ENABLED_KEY), false).first()
+        val model = provider.modelPref?.let {
+            getPreferenceUseCase(stringPreferencesKey(it), provider.defaultModel.orEmpty()).first()
+        }.orEmpty()
+        val key = provider.keyPref?.let {
+            getPreferenceUseCase(stringPreferencesKey(it), "").first()
+        }.orEmpty()
+        val url = provider.customUrlPref?.takeIf { provider.supportsCustomUrl }?.let {
+            getPreferenceUseCase(stringPreferencesKey(it), "").first()
+        }.orEmpty()
+        val requested = AiClientConfiguration(provider, enabled, model, key, url)
+        if (configuration == requested) return@withLock
 
-        if (aiProvider == AiProvider.None) {
-            llmExecutor = null
-            llModel = null
-            chatSystemMessage = ""
-            return
+        if (provider == AiProvider.GeminiNano) {
+            geminiNanoService.warmup(model.toGeminiNanoMode())
         }
+        val newModel = model.takeIf {
+            it.isNotBlank() && provider != AiProvider.None && provider != AiProvider.GeminiNano
+        }?.toLLModel(provider, withTools = enabled)
+        val newExecutor = newModel?.let { provider.getExecutor(key, url, it) }
 
-        val toolsEnabledPreferenceValue = getPreferenceUseCase(
-            booleanPreferencesKey(AI_TOOLS_ENABLED_KEY),
-            false
-        ).first()
-
-        selectedProvider = aiProvider
-        toolsEnabled = toolsEnabledPreferenceValue
-
-        val model = getPreferenceUseCase(
-            stringPreferencesKey(aiProvider.modelPref ?: ""),
-            aiProvider.defaultModel.orEmpty()
-        ).first()
-
-        if (aiProvider == AiProvider.GeminiNano) {
-            geminiNanoModel = model
-            llmExecutor = null
-            llModel = null
-            chatSystemMessage = buildChatSystemMessage(toolsEnabled)
-            geminiNanoService.warmup(geminiNanoModel.toGeminiNanoMode())
-            return
-        }
-
-        val key = getPreferenceUseCase(
-            stringPreferencesKey(aiProvider.keyPref ?: "none"),
-            ""
-        ).first()
-
-        val customUrlPref = aiProvider.customUrlPref
-        val customUrl = if (aiProvider.supportsCustomUrl && customUrlPref != null) {
-            getPreferenceUseCase(
-                stringPreferencesKey(customUrlPref),
-                ""
-            ).first()
-        } else {
-            ""
-        }
-
-        llModel = if (model.isNotBlank()) {
-            model.toLLModel(aiProvider, withTools = toolsEnabled)
-        } else {
-            null
-        }
-
-        llmExecutor = llModel?.let {
-            aiProvider.getExecutor(key, customUrl, it)
-        }
-
-        chatSystemMessage = buildChatSystemMessage(toolsEnabled)
+        selectedProvider = provider
+        toolsEnabled = enabled
+        geminiNanoModel = model
+        llModel = newModel
+        llmExecutor = newExecutor
+        chatSystemMessage = buildChatSystemMessage(enabled)
+        configuration = requested
     }
+
+    private data class AiClientConfiguration(
+        val provider: AiProvider,
+        val toolsEnabled: Boolean,
+        val model: String,
+        val key: String,
+        val customUrl: String
+    )
 
 }
 

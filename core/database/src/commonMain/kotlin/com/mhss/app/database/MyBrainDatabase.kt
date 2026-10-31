@@ -6,6 +6,8 @@ import androidx.room3.Database
 import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
 import com.mhss.app.database.converters.DBConverters
+import com.mhss.app.database.dao.DashboardWidgetDao
+import com.mhss.app.database.entity.DashboardWidgetEntity
 import com.mhss.app.database.dao.AlarmDao
 import com.mhss.app.database.dao.AssistantDao
 import com.mhss.app.database.dao.BookmarkDao
@@ -28,6 +30,7 @@ import com.mhss.app.database.entity.TaskEntity
 
 @Database(
     entities = [
+        DashboardWidgetEntity::class,
         NoteEntity::class,
         TaskEntity::class,
         DiaryEntryEntity::class,
@@ -40,13 +43,15 @@ import com.mhss.app.database.entity.TaskEntity
         DeletedEntityEntity::class,
         SyncStateEntity::class
     ],
-    version = 7
+    version = 8
 )
 
 
 @ColumnTypeConverters(DBConverters::class)
 @ConstructedBy(MyBrainDatabaseConstructor::class)
 abstract class MyBrainDatabase: RoomDatabase() {
+
+    abstract fun dashboardWidgetDao(): DashboardWidgetDao
 
     abstract fun noteDao(): NoteDao
     abstract fun taskDao(): TaskDao

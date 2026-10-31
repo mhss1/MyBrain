@@ -65,6 +65,7 @@ import com.mhss.app.presentation.components.AttachmentDropDownMenu
 import com.mhss.app.presentation.components.AttachmentMenuItem
 import com.mhss.app.presentation.components.ChatHistoryPanel
 import com.mhss.app.presentation.components.MessageCard
+import com.mhss.app.presentation.visualization.navigateVisualization
 import com.mhss.app.ui.Res
 import com.mhss.app.ui.ai_not_enabled
 import com.mhss.app.ui.assistant
@@ -318,6 +319,7 @@ fun AssistantScreenContent(
                             items(messages, key = { it.uuid }) { message ->
                                 MessageCard(
                                     message = message,
+                                    onVisualInteraction = navController::navigateVisualization,
                                     onCopy = { content ->
                                         scope.launch {
                                             clipboardManager.copyText("message", content)
