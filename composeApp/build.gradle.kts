@@ -62,6 +62,8 @@ kotlin {
 
                 implementation(project.dependencies.platform(libs.compose.bom))
                 implementation(libs.bundles.compose)
+                implementation(libs.jetbrains.navigation3.ui)
+                implementation(libs.androidx.lifecycle.viewmodel.navigation3)
                 implementation(libs.androidx.lifecycle.viewmodel)
                 implementation(libs.androidx.lifecycle.viewmodel.ktx)
 

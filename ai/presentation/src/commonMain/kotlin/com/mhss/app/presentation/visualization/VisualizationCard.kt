@@ -36,7 +36,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavHostController
 import com.mhss.app.presentation.visualization.VisualizationViewModel.PinState
 import com.mhss.app.presentation.visualization.VisualizationViewModel.VisualDataState
 import com.mhss.app.ui.Res
@@ -45,6 +44,7 @@ import com.mhss.app.ui.go_to_settings
 import com.mhss.app.ui.grant_permission
 import com.mhss.app.ui.ic_pin
 import com.mhss.app.ui.ic_pin_filled
+import com.mhss.app.ui.navigation.Navigator
 import com.mhss.app.ui.navigation.Screen
 import com.mhss.app.ui.no_read_calendar_permission_message
 import com.mhss.app.ui.visualization.VisualizationSurface
@@ -258,7 +258,7 @@ private fun VisualizationMessage(message: String, action: String, onAction: () -
     }
 }
 
-fun NavHostController.navigateVisualization(interaction: VisualInteraction) {
+fun Navigator.navigateVisualization(interaction: VisualInteraction) {
     when (interaction) {
         is VisualInteraction.Navigate -> navigate(interaction.action.destination())
         is VisualInteraction.OpenItem -> when (interaction.kind) {

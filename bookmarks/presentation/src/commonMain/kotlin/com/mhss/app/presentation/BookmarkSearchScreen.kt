@@ -22,7 +22,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.mhss.app.ui.ItemView
@@ -31,6 +30,7 @@ import com.mhss.app.ui.components.PagingLoadState
 import com.mhss.app.ui.components.common.SearchResultsLayout
 import com.mhss.app.ui.components.PagingPlaceholder
 import com.mhss.app.ui.invalid_url
+import com.mhss.app.ui.navigation.Navigator
 import com.mhss.app.ui.navigation.Screen
 import com.mhss.app.ui.search_bookmarks
 import com.mhss.app.ui.snackbar.LocalisedSnackbarHost
@@ -41,7 +41,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun BookmarkSearchScreen(
-    navController: NavHostController,
+    navigator: Navigator,
     viewModel: BookmarksViewModel = koinViewModel()
 ) {
     val bookmarks = viewModel.searchResults.collectAsLazyPagingItems()
@@ -73,7 +73,7 @@ fun BookmarkSearchScreen(
                                 BookmarkItem(
                                     bookmark = bookmark,
                                     onClick = {
-                                        navController.navigate(
+                                        navigator.navigate(
                                             Screen.BookmarkDetailScreen(
                                                 bookmarkId = bookmark.id
                                             )
@@ -101,7 +101,7 @@ fun BookmarkSearchScreen(
                                     BookmarkItem(
                                         bookmark = bookmark,
                                         onClick = {
-                                            navController.navigate(
+                                            navigator.navigate(
                                                 Screen.BookmarkDetailScreen(
                                                     bookmarkId = bookmark.id
                                                 )

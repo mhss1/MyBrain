@@ -38,7 +38,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
-import androidx.navigation.NavHostController
 import com.mhss.app.domain.model.Bookmark
 import com.mhss.app.ui.Res
 import com.mhss.app.ui.bookmark_description_hint
@@ -52,6 +51,7 @@ import com.mhss.app.ui.description
 import com.mhss.app.ui.ic_delete
 import com.mhss.app.ui.ic_open_link
 import com.mhss.app.ui.invalid_url
+import com.mhss.app.ui.navigation.Navigator
 import com.mhss.app.ui.open_link
 import com.mhss.app.ui.snackbar.LocalisedSnackbarHost
 import com.mhss.app.ui.snackbar.showSnackbar
@@ -68,7 +68,7 @@ import kotlin.uuid.Uuid
 @OptIn(ExperimentalUuidApi::class)
 @Composable
 fun BookmarkDetailsScreen(
-    navController: NavHostController,
+    navigator: Navigator,
     bookmarkId: String?,
     viewModel: BookmarkDetailsViewModel = koinViewModel(parameters = { parametersOf(bookmarkId.orEmpty()) }),
 ) {
@@ -92,7 +92,7 @@ fun BookmarkDetailsScreen(
     LaunchedEffect(state.navigateUp) {
         if (state.navigateUp) {
             openDialog = false
-            navController.navigateUp()
+            navigator.goBack()
         }
     }
     LifecycleStartEffect(Unit) {
@@ -113,7 +113,7 @@ fun BookmarkDetailsScreen(
         snackbarHost = { LocalisedSnackbarHost(snackbarHostState) },
         topBar = {
             DetailAppBar(
-                onNavigateBack = { navController.navigateUp() },
+                onNavigateBack = { navigator.goBack() },
                 actions = {
                     if (state.bookmark != null) IconButton(onClick = { openDialog = true }) {
                         Icon(

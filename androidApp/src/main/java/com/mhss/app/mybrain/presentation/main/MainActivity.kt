@@ -2,6 +2,7 @@ package com.mhss.app.mybrain.presentation.main
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -24,8 +25,12 @@ import com.mhss.app.datetime.DateTimeFormatter
 import com.mhss.app.datetime.LocalDateTimeFormatter
 import com.mhss.app.mybrain.MyBrainApp
 import com.mhss.app.mybrain.presentation.app_lock.AppLockManager
+import com.mhss.app.mybrain.presentation.navigation.navigationDestination
 import com.mhss.app.ui.ThemeSettings
+import com.mhss.app.ui.navigation.Screen
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
@@ -33,10 +38,13 @@ class MainActivity : AppCompatActivity() {
 
     private val viewModel: MainViewModel by viewModel()
     private val dateTimeFormatter: DateTimeFormatter by inject()
+    private val navigationRequests = Channel<Screen>(Channel.BUFFERED)
+    private val navigationRequestFlow = navigationRequests.receiveAsFlow()
 
     @SuppressLint("FlowOperatorInvokedInComposition")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val initialDestination = intent.navigationDestination()
         val permissions = buildList {
             if (!isNotificationPermissionGranted()) {
                 add(Manifest.permission.POST_NOTIFICATIONS)
@@ -91,10 +99,18 @@ class MainActivity : AppCompatActivity() {
                 MyBrainApp(
                     viewModel = viewModel,
                     isDarkMode = isDarkMode,
-                    appLockManager = appLockManager
+                    appLockManager = appLockManager,
+                    initialDestination = initialDestination,
+                    navigationRequests = navigationRequestFlow,
                 )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.navigationDestination()?.let { navigationRequests.trySend(it) }
     }
 
     private fun isNotificationPermissionGranted(): Boolean {

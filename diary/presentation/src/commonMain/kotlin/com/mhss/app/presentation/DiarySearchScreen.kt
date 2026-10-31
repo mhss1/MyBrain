@@ -24,8 +24,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
 import com.mhss.app.ui.Res
+import com.mhss.app.ui.navigation.Navigator
 import com.mhss.app.ui.navigation.Screen
 import com.mhss.app.ui.search_diary
 import org.jetbrains.compose.resources.stringResource
@@ -33,7 +33,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun DiarySearchScreen(
-    navController: NavHostController,
+    navigator: Navigator,
     viewModel: DiaryViewModel = koinViewModel()
 ) {
     val entries = viewModel.searchResults.collectAsLazyPagingItems()
@@ -58,7 +58,7 @@ fun DiarySearchScreen(
                         DiaryEntryItem(
                             entry = entry,
                             onClick = {
-                                navController.navigate(
+                                navigator.navigate(
                                     Screen.DiaryDetailScreen(
                                         entry.id
                                     )

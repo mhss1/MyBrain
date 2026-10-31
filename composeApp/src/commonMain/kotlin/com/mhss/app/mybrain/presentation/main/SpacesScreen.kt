@@ -16,8 +16,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.rememberNavController
 import com.mhss.app.mybrain.presentation.main.components.SpaceCard
 import com.mhss.app.mybrain.presentation.main.components.SyncStatusIndicator
 import com.mhss.app.mybrain.sync.model.PairedDevice
@@ -34,7 +32,9 @@ import com.mhss.app.ui.components.common.singleGradientBackground
 import com.mhss.app.ui.diary
 import com.mhss.app.ui.diary_img
 import com.mhss.app.ui.navigation.NavigationTestTags
+import com.mhss.app.ui.navigation.Navigator
 import com.mhss.app.ui.navigation.Screen
+import com.mhss.app.ui.navigation.rememberNavigator
 import com.mhss.app.ui.notes
 import com.mhss.app.ui.notes_img
 import com.mhss.app.ui.preview.BasePreview
@@ -52,7 +52,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun SpacesScreen(
-    navController: NavHostController,
+    navigator: Navigator,
     pairedDevices: List<PairedDevice> = emptyList(),
     bottomContentPadding: Dp = 0.dp,
 ) {
@@ -65,7 +65,7 @@ fun SpacesScreen(
                     SyncStatusIndicator(
                         pairedDevices = pairedDevices,
                         onNavigateToSettings = {
-                            navController.navigate(Screen.LocalSyncScreen())
+                            navigator.navigate(Screen.LocalSyncScreen())
                         }
                     )
                 }
@@ -91,7 +91,7 @@ fun SpacesScreen(
                     image = image,
                     modifier = Modifier.testTag(testTag),
                     onClick = {
-                        navController.navigate(screen)
+                        navigator.navigate(screen)
                     },
                     contentModifier = Modifier.singleGradientBackground(
                         gradientColor = color,
@@ -106,7 +106,7 @@ fun SpacesScreen(
                     title = stringResource(Res.string.assistant),
                     image = Res.drawable.ai_chat_img,
                     onClick = {
-                        navController.navigate(Screen.AssistantScreen)
+                        navigator.navigate(Screen.AssistantScreen)
                     },
                     contentModifier = Modifier
                         .drawBehind {
@@ -143,7 +143,7 @@ private data class Space(
 fun SpacesScreenPreview() {
     BasePreview {
         SpacesScreen(
-            navController = rememberNavController(),
+            navigator = rememberNavigator(),
             pairedDevices = listOf(
                 PairedDevice(
                     deviceId = "1234567890",
@@ -175,7 +175,7 @@ fun SpacesScreenPreview() {
 fun SpacesScreenPreviewDark() {
     BasePreview(darkTheme = true) {
         SpacesScreen(
-            navController = rememberNavController(),
+            navigator = rememberNavigator(),
             pairedDevices = listOf(
                 PairedDevice(
                     deviceId = "1234567890",

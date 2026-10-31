@@ -15,7 +15,6 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,9 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.currentBackStackEntryAsState
+import com.mhss.app.ui.navigation.Screen
 import com.mhss.app.ui.components.common.frostedGlass
 import com.mhss.app.ui.navigation.NavigationTestTags
 import io.github.fletchmckee.liquid.LiquidState
@@ -34,7 +31,8 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun MainBottomBar(
-    navController: NavHostController,
+    selectedScreen: Screen,
+    onNavigate: (Screen) -> Unit,
     items: List<BottomNavItem>,
     liquidState: LiquidState,
 ) {
@@ -57,8 +55,6 @@ fun MainBottomBar(
             tonalElevation = 0.dp,
             windowInsets = WindowInsets(0.dp)
         ) {
-            val navBackStackEntry by navController.currentBackStackEntryAsState()
-            val currentDestination = navBackStackEntry?.destination
             items.forEach {
                 NavigationBarItem(
                     modifier = when (it) {
@@ -67,22 +63,14 @@ fun MainBottomBar(
                         BottomNavItem.Settings -> Modifier
                     },
                     icon = { Icon(
-                        if (currentDestination?.route == it.screen::class.qualifiedName)
+                        if (selectedScreen == it.screen)
                             painterResource(it.iconSelected)
                         else
                             painterResource(it.icon),
                         contentDescription = stringResource(it.title),
                     ) },
-                    selected = currentDestination?.route == it.screen::class.qualifiedName,
-                    onClick = {
-                        navController.navigate(it.screen) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
+                    selected = selectedScreen == it.screen,
+                    onClick = { onNavigate(it.screen) },
                     label = {
                         Text(
                             text = stringResource(it.title),

@@ -65,7 +65,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavHostController
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
@@ -90,6 +89,7 @@ import com.mhss.app.ui.ic_add
 import com.mhss.app.ui.ic_create_folder
 import com.mhss.app.ui.ic_folder
 import com.mhss.app.ui.name
+import com.mhss.app.ui.navigation.Navigator
 import com.mhss.app.ui.navigation.Screen
 import com.mhss.app.ui.no_notes_message
 import com.mhss.app.ui.notes
@@ -110,7 +110,7 @@ import org.jetbrains.compose.resources.stringResource as cmpStringResource
 @Suppress("AssignedValueIsNeverRead")
 @Composable
 fun NotesScreen(
-    navController: NavHostController,
+    navigator: Navigator,
     viewModel: NotesViewModel = koinViewModel()
 ) {
     val notes = viewModel.notes.collectAsLazyPagingItems()
@@ -166,7 +166,7 @@ fun NotesScreen(
                     modifier = Modifier.align(Alignment.CenterEnd),
                     onClick = {
                         if (selectedTab == 0) {
-                            navController.navigate(Screen.NoteDetailsScreen())
+                            navigator.navigate(Screen.NoteDetailsScreen())
                         } else {
                             openCreateFolderDialog = true
                         }
@@ -193,7 +193,7 @@ fun NotesScreen(
                     filtersVisible = orderSettingsVisible,
                     liquidState = liquidState,
                     isScrolling = isScrolling,
-                    onSearchClick = { navController.navigate(Screen.NoteSearchScreen) },
+                    onSearchClick = { navigator.navigate(Screen.NoteSearchScreen) },
                     onFiltersClick = { orderSettingsVisible = !orderSettingsVisible },
                     modifier = Modifier.fillMaxSize()
                 ) { barTopPadding ->
@@ -243,7 +243,7 @@ fun NotesScreen(
                                         NoteCard(
                                             note = note,
                                             onClick = {
-                                                navController.navigate(
+                                                navigator.navigate(
                                                     Screen.NoteDetailsScreen(
                                                         noteId = note.id,
                                                         folderId = note.folderId
@@ -269,7 +269,7 @@ fun NotesScreen(
                                             NoteCard(
                                                 note = note,
                                                 onClick = {
-                                                    navController.navigate(
+                                                    navigator.navigate(
                                                         Screen.NoteDetailsScreen(
                                                             noteId = note.id,
                                                             folderId = note.folderId
@@ -290,7 +290,7 @@ fun NotesScreen(
                     folders = viewModel.folders.collectAsLazyPagingItems(),
                     state = foldersGridState
                 ) {
-                    navController.navigate(
+                    navigator.navigate(
                         Screen.NoteFolderDetailsScreen(
                             folderId = it.id
                         )

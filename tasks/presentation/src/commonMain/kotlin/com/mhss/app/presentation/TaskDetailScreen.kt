@@ -56,7 +56,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
-import androidx.navigation.NavHostController
 import com.mhss.app.datetime.LocalDateTimeFormatter
 import com.mhss.app.datetime.now
 import com.mhss.app.domain.model.Priority
@@ -82,6 +81,7 @@ import com.mhss.app.ui.ic_add
 import com.mhss.app.ui.ic_alarm
 import com.mhss.app.ui.ic_delete
 import com.mhss.app.ui.ic_drop_down
+import com.mhss.app.ui.navigation.Navigator
 import com.mhss.app.ui.no_alarm_permission
 import com.mhss.app.ui.priority
 import com.mhss.app.ui.recurring
@@ -106,7 +106,7 @@ import org.jetbrains.compose.resources.stringResource as cmpStringResource
 @Suppress("AssignedValueIsNeverRead")
 @Composable
 fun TaskDetailScreen(
-    navController: NavHostController,
+    navigator: Navigator,
     taskId: String,
     viewModel: TaskDetailsViewModel = koinViewModel(parameters = { parametersOf(taskId) }),
 ) {
@@ -154,7 +154,7 @@ fun TaskDetailScreen(
     LaunchedEffect(uiState.navigateUp, uiState.alarmError) {
         if (uiState.navigateUp) {
             openDialog = false
-            navController.navigateUp()
+            navigator.goBack()
         }
         if (uiState.alarmError) {
             dueDate = null

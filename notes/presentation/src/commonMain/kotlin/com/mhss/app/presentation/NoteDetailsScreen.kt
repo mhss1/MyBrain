@@ -55,7 +55,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavHostController
 import com.mhss.app.datetime.LocalDateTimeFormatter
 import com.mhss.app.presentation.components.AiResultSheet
 import com.mhss.app.presentation.components.GradientIconButton
@@ -85,6 +84,7 @@ import com.mhss.app.ui.ic_read_mode
 import com.mhss.app.ui.ic_share
 import com.mhss.app.ui.ic_spelling
 import com.mhss.app.ui.ic_summarize
+import com.mhss.app.ui.navigation.Navigator
 import com.mhss.app.ui.note_word_count
 import com.mhss.app.ui.pin_note
 import com.mhss.app.ui.reading_mode
@@ -107,7 +107,7 @@ import org.koin.core.parameter.parametersOf
 
 @Composable
 fun NoteDetailsScreen(
-    navController: NavHostController,
+    navigator: Navigator,
     noteId: String?,
     folderId: String?,
     viewModel: NoteDetailsViewModel = koinViewModel(
@@ -149,7 +149,7 @@ fun NoteDetailsScreen(
     LaunchedEffect(state.navigateUp) {
         if (state.navigateUp) {
             openDeleteDialog = false
-            navController.navigateUp()
+            navigator.goBack()
         }
     }
     LifecycleStartEffect(Unit) {
@@ -160,7 +160,7 @@ fun NoteDetailsScreen(
     Scaffold(
         topBar = {
             DetailAppBar(
-                onNavigateBack = { navController.navigateUp() },
+                onNavigateBack = { navigator.goBack() },
                 actions = {
                     IconButton(onClick = { showShareMenu = true }) {
                         Icon(

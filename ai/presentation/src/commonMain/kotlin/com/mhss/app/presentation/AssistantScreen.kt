@@ -53,8 +53,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.rememberNavController
 import com.mhss.app.domain.model.AiMessage
 import com.mhss.app.domain.model.AiMessageAttachment
 import com.mhss.app.domain.model.AssistantThread
@@ -74,7 +72,9 @@ import com.mhss.app.ui.components.common.LeftToRight
 import com.mhss.app.ui.components.common.MyBrainAppBar
 import com.mhss.app.ui.ic_history
 import com.mhss.app.ui.ic_new_chat
+import com.mhss.app.ui.navigation.Navigator
 import com.mhss.app.ui.navigation.Screen
+import com.mhss.app.ui.navigation.rememberNavigator
 import com.mhss.app.ui.new_chat
 import com.mhss.app.ui.preview.BasePreview
 import com.mhss.app.util.clipboard.copyText
@@ -93,7 +93,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun AssistantScreen(
-    navController: NavHostController,
+    navigator: Navigator,
     viewModel: AssistantViewModel = koinViewModel(),
 ) {
     val messages by viewModel.messages.collectAsStateWithLifecycle()
@@ -109,7 +109,7 @@ fun AssistantScreen(
         threads = threads,
         currentThreadId = currentThreadId,
         onEvent = viewModel::onEvent,
-        navController = navController
+        navigator = navigator
     )
 }
 
@@ -123,7 +123,7 @@ fun AssistantScreenContent(
     threads: LazyPagingItems<AssistantThread>,
     currentThreadId: String?,
     onEvent: (AssistantEvent) -> Unit,
-    navController: NavHostController,
+    navigator: Navigator,
 ) {
     val loading = uiState.loading
     val error = uiState.error
@@ -319,20 +319,20 @@ fun AssistantScreenContent(
                             items(messages, key = { it.uuid }) { message ->
                                 MessageCard(
                                     message = message,
-                                    onVisualInteraction = navController::navigateVisualization,
+                                    onVisualInteraction = navigator::navigateVisualization,
                                     onCopy = { content ->
                                         scope.launch {
                                             clipboardManager.copyText("message", content)
                                         }
                                     },
                                     onNoteClick = { note ->
-                                        navController.navigate(Screen.NoteDetailsScreen(noteId = note.id, folderId = note.folderId))
+                                        navigator.navigate(Screen.NoteDetailsScreen(noteId = note.id, folderId = note.folderId))
                                     },
                                     onTaskClick = { task ->
-                                        navController.navigate(Screen.TaskDetailScreen(taskId = task.id))
+                                        navigator.navigate(Screen.TaskDetailScreen(taskId = task.id))
                                     },
                                     onEventClick = { event ->
-                                        navController.navigate(
+                                        navigator.navigate(
                                             Screen.CalendarEventDetailsScreen(
                                                 event.id
                                             )
@@ -414,7 +414,7 @@ private fun AssistantScreenContentPreviewInner() {
         ))) }.collectAsLazyPagingItems(),
         currentThreadId = "1",
         onEvent = {},
-        navController = rememberNavController()
+        navigator = rememberNavigator()
     )
 }
 

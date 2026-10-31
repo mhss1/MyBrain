@@ -40,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
@@ -62,6 +61,7 @@ import com.mhss.app.ui.diary_chart
 import com.mhss.app.ui.diary_img
 import com.mhss.app.ui.ic_add
 import com.mhss.app.ui.ic_chart
+import com.mhss.app.ui.navigation.Navigator
 import com.mhss.app.ui.navigation.Screen
 import com.mhss.app.ui.no_entries_message
 import com.mhss.app.ui.order_by
@@ -76,7 +76,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DiaryScreen(
-    navController: NavHostController,
+    navigator: Navigator,
     viewModel: DiaryViewModel = koinViewModel()
 ) {
     val uiState = viewModel.uiState
@@ -91,7 +91,7 @@ fun DiaryScreen(
                 title = stringResource(Res.string.diary),
                 actions = {
                     IconButton(onClick = {
-                        navController.navigate(Screen.DiaryChartScreen)
+                        navigator.navigate(Screen.DiaryChartScreen)
                     }) {
                         Icon(
                             painter = painterResource(Res.drawable.ic_chart),
@@ -105,7 +105,7 @@ fun DiaryScreen(
         floatingActionButton = {
             LiquidFloatingActionButton(
                 onClick = {
-                    navController.navigate(
+                    navigator.navigate(
                         Screen.DiaryDetailScreen()
                     )
                 },
@@ -124,7 +124,7 @@ fun DiaryScreen(
                 filtersVisible = orderSettingsVisible,
                 liquidState = liquidState,
                 isScrolling = listState.isScrollInProgress,
-                onSearchClick = { navController.navigate(Screen.DiarySearchScreen) },
+                onSearchClick = { navigator.navigate(Screen.DiarySearchScreen) },
                 onFiltersClick = { orderSettingsVisible = !orderSettingsVisible },
                 modifier = Modifier.fillMaxSize()
             ) { barTopPadding ->
@@ -154,7 +154,7 @@ fun DiaryScreen(
                         if (uiState.entriesSortOrder is SortOrder.DateCreated) {
                             val snapshot = entries.itemSnapshotList
 
-                            diaryItems(entries, 0, snapshot.placeholdersBefore, navController)
+                            diaryItems(entries, 0, snapshot.placeholdersBefore, navigator)
 
                             var offset = snapshot.placeholdersBefore
                             var loadedIndex = 0
@@ -178,15 +178,15 @@ fun DiaryScreen(
                                     )
                                 }
 
-                                diaryItems(entries, offset, end - loadedIndex, navController)
+                                diaryItems(entries, offset, end - loadedIndex, navigator)
 
                                 offset += end - loadedIndex
                                 loadedIndex = end
                             }
 
-                            diaryItems(entries, offset, snapshot.placeholdersAfter, navController)
+                            diaryItems(entries, offset, snapshot.placeholdersAfter, navigator)
                         } else {
-                            diaryItems(entries, 0, entries.itemCount, navController)
+                            diaryItems(entries, 0, entries.itemCount, navigator)
                         }
                     }
                 }
@@ -200,7 +200,7 @@ private fun LazyListScope.diaryItems(
     entries: LazyPagingItems<DiaryEntry>,
     offset: Int,
     count: Int,
-    navController: NavHostController,
+    navigator: Navigator,
 ) {
     val itemKey = entries.itemKey { it.id }
     items(count, key = { itemKey(offset + it) }) { index ->
@@ -209,7 +209,7 @@ private fun LazyListScope.diaryItems(
                 modifier = Modifier.padding(horizontal = 16.dp),
                 entry = entry,
                 timeText = LocalDateTimeFormatter.current.formatTime(entry.createdDate),
-                onClick = { navController.navigate(Screen.DiaryDetailScreen(entry.id)) }
+                onClick = { navigator.navigate(Screen.DiaryDetailScreen(entry.id)) }
             )
         } ?: PagingPlaceholder(Modifier.padding(horizontal = 16.dp))
     }

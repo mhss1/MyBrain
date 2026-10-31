@@ -50,7 +50,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
-import androidx.navigation.NavHostController
 import com.mhss.app.datetime.LocalDateTimeFormatter
 import com.mhss.app.datetime.now
 import com.mhss.app.domain.model.DiaryEntry
@@ -70,6 +69,7 @@ import com.mhss.app.ui.ic_calendar
 import com.mhss.app.ui.ic_delete
 import com.mhss.app.ui.ic_read_mode
 import com.mhss.app.ui.mood
+import com.mhss.app.ui.navigation.Navigator
 import com.mhss.app.ui.reading_mode
 import com.mhss.app.ui.snackbar.LocalisedSnackbarHost
 import com.mhss.app.ui.title
@@ -83,7 +83,7 @@ import org.koin.core.parameter.parametersOf
 
 @Composable
 fun DiaryEntryDetailsScreen(
-    navController: NavHostController,
+    navigator: Navigator,
     entryId: String?,
     viewModel: DiaryDetailsViewModel = koinViewModel(parameters = { parametersOf(entryId.orEmpty()) })
 ) {
@@ -111,7 +111,7 @@ fun DiaryEntryDetailsScreen(
     LaunchedEffect(state.navigateUp) {
         if (state.navigateUp) {
             openDialog = false
-            navController.navigateUp()
+            navigator.goBack()
         }
     }
     LifecycleStartEffect(Unit) {
@@ -133,7 +133,7 @@ fun DiaryEntryDetailsScreen(
         snackbarHost = { LocalisedSnackbarHost(state.snackbarHostState) },
         topBar = {
             DetailAppBar(
-                onNavigateBack = { navController.navigateUp() },
+                onNavigateBack = { navigator.goBack() },
                 actions = {
                     IconButton(onClick = {
                         viewModel.onEvent(DiaryDetailsEvent.ToggleReadingMode)

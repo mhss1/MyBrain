@@ -30,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavHostController
 import com.mhss.app.mybrain.presentation.app_lock.AppLockManager
 import com.mhss.app.mybrain.util.getAppVersion
 import com.mhss.app.mybrain.util.supportsMaterialYouTheme
@@ -91,6 +90,7 @@ import com.mhss.app.ui.light_theme
 import com.mhss.app.ui.local_sync
 import com.mhss.app.ui.lock_app
 import com.mhss.app.ui.material_you
+import com.mhss.app.ui.navigation.Navigator
 import com.mhss.app.ui.navigation.Screen
 import com.mhss.app.ui.no_auth_method
 import com.mhss.app.ui.notes
@@ -114,7 +114,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun SettingsScreen(
-    navController: NavHostController,
+    navigator: Navigator,
     appLockManager: AppLockManager,
     viewModel: SettingsViewModel = koinViewModel(),
     bottomContentPadding: Dp = 0.dp,
@@ -295,7 +295,7 @@ fun SettingsScreen(
                     title = Res.string.integrations,
                     icon = Res.drawable.ic_plug,
                     onClick = {
-                        navController.navigate(Screen.IntegrationsScreen)
+                        navigator.navigate(Screen.IntegrationsScreen)
                     }
                 )
             }
@@ -305,7 +305,7 @@ fun SettingsScreen(
                     icon = Res.drawable.ic_network_nodes,
                     badge = { ExperimentalBadge() },
                     onClick = {
-                        navController.navigate(Screen.LocalSyncScreen())
+                        navigator.navigate(Screen.LocalSyncScreen())
                     }
                 )
             }
@@ -314,7 +314,7 @@ fun SettingsScreen(
                     title = Res.string.export_import,
                     icon = Res.drawable.ic_import_export,
                     onClick = {
-                        navController.navigate(Screen.ImportExportScreen)
+                        navigator.navigate(Screen.ImportExportScreen)
                     }
                 )
             }

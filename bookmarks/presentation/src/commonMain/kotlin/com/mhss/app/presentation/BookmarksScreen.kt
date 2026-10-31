@@ -43,7 +43,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.mhss.app.preferences.domain.model.SortOrder
@@ -61,6 +60,7 @@ import com.mhss.app.ui.components.common.MyBrainAppBar
 import com.mhss.app.ui.components.isEmpty
 import com.mhss.app.ui.ic_add
 import com.mhss.app.ui.invalid_url
+import com.mhss.app.ui.navigation.Navigator
 import com.mhss.app.ui.navigation.Screen
 import com.mhss.app.ui.no_bookmarks_message
 import com.mhss.app.ui.order_by
@@ -77,7 +77,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun BookmarksScreen(
-    navController: NavHostController,
+    navigator: Navigator,
     viewModel: BookmarksViewModel = koinViewModel()
 ) {
     val bookmarks = viewModel.bookmarks.collectAsLazyPagingItems()
@@ -96,7 +96,7 @@ fun BookmarksScreen(
         floatingActionButton = {
             LiquidFloatingActionButton(
                 onClick = {
-                    navController.navigate(
+                    navigator.navigate(
                         Screen.BookmarkDetailScreen()
                     )
                 },
@@ -118,7 +118,7 @@ fun BookmarksScreen(
                 } else {
                     gridState.isScrollInProgress
                 },
-                onSearchClick = { navController.navigate(Screen.BookmarkSearchScreen) },
+                onSearchClick = { navigator.navigate(Screen.BookmarkSearchScreen) },
                 onFiltersClick = { orderSettingsVisible = !orderSettingsVisible },
                 modifier = Modifier.fillMaxSize()
             ) { barTopPadding ->
@@ -154,7 +154,7 @@ fun BookmarksScreen(
                                     BookmarkItem(
                                         bookmark = bookmark,
                                         onClick = {
-                                            navController.navigate(
+                                            navigator.navigate(
                                                 Screen.BookmarkDetailScreen(
                                                     bookmarkId = bookmark.id
                                                 )
@@ -184,7 +184,7 @@ fun BookmarksScreen(
                                         BookmarkItem(
                                             bookmark = bookmark,
                                             onClick = {
-                                                navController.navigate(
+                                                navigator.navigate(
                                                     Screen.BookmarkDetailScreen(
                                                         bookmarkId = bookmark.id
                                                     )

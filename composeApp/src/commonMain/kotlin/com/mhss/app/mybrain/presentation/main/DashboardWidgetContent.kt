@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
 import androidx.paging.compose.LazyPagingItems
 import com.mhss.app.domain.model.DashboardWidget
 import com.mhss.app.domain.model.DashboardWidgetKind
@@ -27,6 +26,7 @@ import com.mhss.app.presentation.visualization.navigateVisualization
 import com.mhss.app.ui.Res
 import com.mhss.app.ui.calendar
 import com.mhss.app.ui.mood
+import com.mhss.app.ui.navigation.Navigator
 import com.mhss.app.ui.navigation.Screen
 import com.mhss.app.ui.tasks
 import com.mhss.app.ui.tasks_summary
@@ -45,31 +45,31 @@ fun DashboardWidgetContent(
     fixedHeight: Dp?,
     dashboardState: DashboardViewModel.UiState,
     dashboardTasks: LazyPagingItems<Task>,
-    navController: NavHostController,
+    navigator: Navigator,
     onDashboardEvent: (DashboardEvent) -> Unit
 ) {
     when (widget.kind) {
         DashboardWidgetKind.Calendar -> CalendarDashboardWidget(
             modifier = Modifier.fillMaxWidth().aspectRatio(1.5f),
             events = dashboardState.dashboardEvents,
-            onClick = { navController.navigate(Screen.CalendarScreen) },
+            onClick = { navigator.navigate(Screen.CalendarScreen) },
             onPermission = { onDashboardEvent(DashboardEvent.ReadPermissionChanged(it)) },
-            onAddEventClicked = { navController.navigate(Screen.CalendarEventDetailsScreen()) },
-            onEventClicked = { navController.navigate(Screen.CalendarEventDetailsScreen(it.id)) }
+            onAddEventClicked = { navigator.navigate(Screen.CalendarEventDetailsScreen()) },
+            onEventClicked = { navigator.navigate(Screen.CalendarEventDetailsScreen(it.id)) }
         )
         DashboardWidgetKind.Tasks -> TasksDashboardWidget(
             modifier = Modifier.fillMaxWidth().aspectRatio(1.5f),
             tasks = dashboardTasks,
             onCheck = { task, completed -> onDashboardEvent(DashboardEvent.CompleteTask(task, completed)) },
-            onTaskClick = { navController.navigate(Screen.TaskDetailScreen(it.id)) },
-            onAddClick = { navController.navigate(Screen.TasksScreen(addTask = true)) },
-            onClick = { navController.navigate(Screen.TasksScreen()) }
+            onTaskClick = { navigator.navigate(Screen.TaskDetailScreen(it.id)) },
+            onAddClick = { navigator.navigate(Screen.TasksScreen(addTask = true)) },
+            onClick = { navigator.navigate(Screen.TasksScreen()) }
         )
         DashboardWidgetKind.Mood -> MoodCircularBar(
             entries = dashboardState.dashBoardEntries,
             showPercentage = false,
             modifier = Modifier.fillMaxWidth(),
-            onClick = { navController.navigate(Screen.DiaryChartScreen) }
+            onClick = { navigator.navigate(Screen.DiaryChartScreen) }
         )
         DashboardWidgetKind.Summary -> TasksSummaryCard(
             summary = dashboardState.taskSummary,
@@ -81,7 +81,7 @@ fun DashboardWidgetContent(
                 instanceId = "dashboard-${widget.id}",
                 modifier = if (fixedHeight != null) Modifier.height(fixedHeight) else Modifier,
                 scrollContent = fixedHeight != null,
-                onInteraction = navController::navigateVisualization
+                onInteraction = navigator::navigateVisualization
             )
         } ?: InvalidWidgetCard()
     }

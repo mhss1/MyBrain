@@ -44,7 +44,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.mhss.app.preferences.domain.model.SortOrder
@@ -60,6 +59,7 @@ import com.mhss.app.ui.components.isEmpty
 import com.mhss.app.ui.components.tasks.TaskCard
 import com.mhss.app.ui.grant_permission
 import com.mhss.app.ui.ic_add
+import com.mhss.app.ui.navigation.Navigator
 import com.mhss.app.ui.navigation.Screen
 import com.mhss.app.ui.no_alarm_permission
 import com.mhss.app.ui.no_tasks_message
@@ -82,7 +82,7 @@ import org.jetbrains.compose.resources.stringResource as cmpStringResource
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TasksScreen(
-    navController: NavHostController,
+    navigator: Navigator,
     addTask: Boolean = false,
     viewModel: TasksViewModel = koinViewModel()
 ) {
@@ -141,7 +141,7 @@ fun TasksScreen(
                 filtersVisible = orderSettingsVisible,
                 isScrolling = listState.isScrollInProgress,
                 liquidState = liquidState,
-                onSearchClick = { navController.navigate(Screen.TaskSearchScreen) },
+                onSearchClick = { navigator.navigate(Screen.TaskSearchScreen) },
                 onFiltersClick = { orderSettingsVisible = !orderSettingsVisible },
                 modifier = Modifier.fillMaxSize()
             ) { barTopPadding ->
@@ -197,7 +197,7 @@ fun TasksScreen(
                                     },
                                     onClick = {
                                         showAddTaskCard = false
-                                        navController.navigate(
+                                        navigator.navigate(
                                             Screen.TaskDetailScreen(
                                                 taskId = task.id
                                             )

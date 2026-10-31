@@ -19,7 +19,7 @@ testRunner = "1.7.0"
 robolectric = "4.17"
 kotlinxSerializationJson = "1.12.0"
 lifecycleVersion = "2.11.0"
-navigationCompose = "2.10.2"
+navigation3 = "1.2.0"
 room3 = "3.0.3"
 paging = "3.5.3"
 sqlite = "2.7.1"
@@ -76,7 +76,9 @@ androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-ru
 androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "lifecycleVersion" }
 androidx-lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel", version.ref = "lifecycleVersion" }
 androidx-lifecycle-viewmodel-ktx = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version.ref = "lifecycleVersion" }
-androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
+androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
+jetbrains-navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
+androidx-lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycleVersion" }
 androidx-room3-runtime = { module = "androidx.room3:room3-runtime", version.ref = "room3" }
 androidx-room3-compiler = { module = "androidx.room3:room3-compiler", version.ref = "room3" }
 androidx-room3-testing = { module = "androidx.room3:room3-testing", version.ref = "room3" }
@@ -154,6 +156,6 @@ baselineprofile = { id = "androidx.baselineprofile", version.ref = "baselineprof
 
 [bundles]
 koin = ["koin-core", "koin-annotations"]
-compose = ["compose-resources", "compose-foundation", "compose-runtime", "compose-ui", "compose-material3", "androidx-navigation-compose", "compose-ui-tooling", "androidx-lifecycle-runtime-compose", "compose-ui-tooling-preview", "koin-compose", "koin-compose-viewmodel",  "markdown-renderer", "markdown-coil2"]
+compose = ["compose-resources", "compose-foundation", "compose-runtime", "compose-ui", "compose-material3", "compose-ui-tooling", "androidx-lifecycle-runtime-compose", "compose-ui-tooling-preview", "koin-compose", "koin-compose-viewmodel",  "markdown-renderer", "markdown-coil2"]
 androidx-glance = ["androidx-glance", "androidx-glance-appwidget", "androidx-glance-material", "androidx-glance-preview", "androidx-glance-appwidget-preview"]
 ktor-core = ["ktor-core", "ktor-serialization", "ktor-content-negotiation", "ktor-logging"]

@@ -44,7 +44,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavHostController
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
@@ -73,6 +72,7 @@ import com.mhss.app.ui.ic_list_view
 import com.mhss.app.ui.ic_monthly_view
 import com.mhss.app.ui.ic_settings_sliders
 import com.mhss.app.ui.include_calendars
+import com.mhss.app.ui.navigation.Navigator
 import com.mhss.app.ui.navigation.Screen
 import com.mhss.app.ui.no_read_calendar_permission_message
 import com.mhss.app.util.permissions.Permission
@@ -88,7 +88,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun CalendarScreen(
-    navController: NavHostController,
+    navigator: Navigator,
     viewModel: CalendarViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -190,7 +190,7 @@ fun CalendarScreen(
                         val createEventStartMillis =
                             if (viewMode == CalendarViewMode.Month) selectedDate.withTimeFrom(now() + HOUR_MILLIS)
                             else null
-                        navController.navigate(
+                        navigator.navigate(
                             Screen.CalendarEventDetailsScreen(
                                 eventId = null,
                                 initialStartMillis = createEventStartMillis
@@ -244,7 +244,7 @@ fun CalendarScreen(
                         state = listViewState,
                         events = listEvents,
                         onEventClick = { event ->
-                            navController.navigate(
+                            navigator.navigate(
                                 Screen.CalendarEventDetailsScreen(
                                     event.id
                                 )
@@ -275,7 +275,7 @@ fun CalendarScreen(
                         state = dayEventsState,
                         selectedDate = selectedDay,
                         onEventClick = { event ->
-                            navController.navigate(
+                            navigator.navigate(
                                 Screen.CalendarEventDetailsScreen(
                                     event.id
                                 )

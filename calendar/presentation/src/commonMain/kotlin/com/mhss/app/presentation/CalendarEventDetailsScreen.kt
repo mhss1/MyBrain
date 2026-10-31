@@ -48,7 +48,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
 import com.mhss.app.datetime.HOUR_MILLIS
 import com.mhss.app.datetime.LocalDateTimeFormatter
 import com.mhss.app.datetime.now
@@ -76,6 +75,7 @@ import com.mhss.app.ui.ic_refresh
 import com.mhss.app.ui.ic_save
 import com.mhss.app.ui.ic_time
 import com.mhss.app.ui.location
+import com.mhss.app.ui.navigation.Navigator
 import com.mhss.app.ui.no_write_calendar_permission_message
 import com.mhss.app.ui.snackbar.LocalisedSnackbarHost
 import com.mhss.app.ui.title
@@ -89,7 +89,7 @@ import org.koin.core.parameter.parametersOf
 
 @Composable
 fun CalendarEventDetailsScreen(
-    navController: NavHostController,
+    navigator: Navigator,
     eventId: Long?,
     initialStartMillis: Long? = null,
     viewModel: CalendarEventDetailsViewModel = koinViewModel(
@@ -157,7 +157,7 @@ fun CalendarEventDetailsScreen(
     if (writeCalendarPermissionState.isGranted) {
         LaunchedEffect(state) {
             if (state.navigateUp) {
-                navController.navigateUp()
+                navigator.goBack()
             }
         }
         Scaffold(

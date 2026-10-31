@@ -39,7 +39,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.mhss.app.domain.model.DashboardWidget
 import com.mhss.app.domain.model.DashboardWidgetKind
@@ -51,23 +50,24 @@ import com.mhss.app.ui.dashboard
 import com.mhss.app.ui.edit_dashboard
 import com.mhss.app.ui.empty_dashboard
 import com.mhss.app.ui.ic_edit
+import com.mhss.app.ui.navigation.Navigator
 import com.mhss.app.ui.snackbar.LocalisedSnackbarHost
 import com.mhss.app.ui.snackbar.showSnackbar
 import com.mhss.app.ui.widget_error
 import io.github.fletchmckee.liquid.LiquidState
 import io.github.fletchmckee.liquid.liquefiable
 import io.github.fletchmckee.liquid.rememberLiquidState
+import kotlin.math.ceil
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyGridState
 import sh.calvin.reorderable.rememberReorderableLazyGridState
-import kotlin.math.ceil
 
 @Composable
 fun DashboardScreen(
-    navController: NavHostController,
+    navigator: Navigator,
     viewModel: DashboardViewModel = koinViewModel(),
     bottomContentPadding: Dp = 0.dp
 ) {
@@ -122,14 +122,14 @@ fun DashboardScreen(
                     fixedHeight = fixedHeight,
                     dashboardState = viewModel.uiState,
                     dashboardTasks = dashboardTasks,
-                    navController = navController,
+                    navigator = navigator,
                     onDashboardEvent = viewModel::onEvent
                 )
             }
             DashboardOverlay(
                 viewModel = viewModel,
                 liquidState = liquidState,
-                navController = navController,
+                navigator = navigator,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .windowInsetsPadding(WindowInsets.ime.union(WindowInsets(bottom = bottomContentPadding)))
@@ -241,7 +241,7 @@ private fun LazyGridScope.emptyDashboardItem() {
 private fun DashboardOverlay(
     viewModel: DashboardViewModel,
     liquidState: LiquidState,
-    navController: NavHostController,
+    navigator: Navigator,
     modifier: Modifier = Modifier
 ) {
     val state = viewModel.uiState
@@ -270,7 +270,7 @@ private fun DashboardOverlay(
                 aiEnabled = state.aiEnabled,
                 liquidState = liquidState,
                 onEvent = onEvent,
-                onInteraction = navController::navigateVisualization
+                onInteraction = navigator::navigateVisualization
             )
         }
     }

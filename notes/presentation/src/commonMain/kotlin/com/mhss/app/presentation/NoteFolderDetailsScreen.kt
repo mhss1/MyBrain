@@ -33,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavHostController
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.mhss.app.ui.ItemView
@@ -53,6 +52,7 @@ import com.mhss.app.ui.ic_add
 import com.mhss.app.ui.ic_delete
 import com.mhss.app.ui.ic_edit
 import com.mhss.app.ui.name
+import com.mhss.app.ui.navigation.Navigator
 import com.mhss.app.ui.navigation.Screen
 import com.mhss.app.ui.save
 import com.mhss.app.ui.snackbar.LocalisedSnackbarHost
@@ -65,7 +65,7 @@ import org.koin.core.parameter.parametersOf
 
 @Composable
 fun NoteFolderDetailsScreen(
-    navController: NavHostController,
+    navigator: Navigator,
     id: String,
     viewModel: NoteFolderDetailsViewModel = koinViewModel(parameters = { parametersOf(id) })
 ) {
@@ -80,7 +80,7 @@ fun NoteFolderDetailsScreen(
     val liquidState = rememberLiquidState()
     LaunchedEffect(uiState.navigateUp) {
         if (uiState.navigateUp) {
-            navController.navigateUp()
+            navigator.goBack()
         }
     }
     Scaffold(
@@ -101,7 +101,7 @@ fun NoteFolderDetailsScreen(
         floatingActionButton = {
             LiquidFloatingActionButton(
                 onClick = {
-                    navController.navigate(
+                    navigator.navigate(
                         Screen.NoteDetailsScreen(folderId = id)
                     )
                 },
@@ -130,7 +130,7 @@ fun NoteFolderDetailsScreen(
                             NoteCard(
                                 note = note,
                                 onClick = {
-                                    navController.navigate(
+                                    navigator.navigate(
                                         Screen.NoteDetailsScreen(
                                             noteId = note.id,
                                             folderId = id
@@ -160,7 +160,7 @@ fun NoteFolderDetailsScreen(
                                 NoteCard(
                                     note = note,
                                     onClick = {
-                                        navController.navigate(
+                                        navigator.navigate(
                                             Screen.NoteDetailsScreen(
                                                 noteId = note.id,
                                                 folderId = id
