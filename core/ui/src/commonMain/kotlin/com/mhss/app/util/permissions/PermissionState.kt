@@ -14,7 +14,8 @@ enum class Permission {
     READ_CALENDAR,
     WRITE_CALENDAR,
     SCHEDULE_ALARMS,
-    NOTIFICATIONS
+    NOTIFICATIONS,
+    LOCAL_NETWORK
 }
 
 @Composable

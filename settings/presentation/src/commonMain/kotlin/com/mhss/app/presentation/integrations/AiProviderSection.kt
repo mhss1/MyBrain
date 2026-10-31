@@ -55,6 +55,8 @@ import com.mhss.app.ui.enable_ai_tools_description
 import com.mhss.app.ui.insecure_url_warning
 import com.mhss.app.ui.model
 import com.mhss.app.ui.theme.MyBrainTheme
+import com.mhss.app.util.permissions.Permission
+import com.mhss.app.util.permissions.rememberPermissionState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import org.jetbrains.compose.resources.painterResource
@@ -71,6 +73,7 @@ fun AiProviderSection(
 ) {
     val provider by getAiProvider().collectAsStateWithLifecycle(AiProvider.None)
     val aiEnabled = provider != AiProvider.None
+    val localNetworkPermissionState = rememberPermissionState(Permission.LOCAL_NETWORK)
     val aiToolsEnabled by getBooleanSetting(
         PrefsKey.BooleanKey(PrefsConstants.AI_TOOLS_ENABLED_KEY),
         false
@@ -99,8 +102,14 @@ fun AiProviderSection(
                 )
                 Switch(
                     checked = aiEnabled,
-                    onCheckedChange = {
-                        onEvent(IntegrationsEvent.ToggleAiProvider(it))
+                    onCheckedChange = { enabled ->
+                        if (enabled) {
+                            localNetworkPermissionState.refresh()
+                            if (!localNetworkPermissionState.isGranted) {
+                                localNetworkPermissionState.launchRequest()
+                            }
+                        }
+                        onEvent(IntegrationsEvent.ToggleAiProvider(enabled))
                     }
                 )
             }

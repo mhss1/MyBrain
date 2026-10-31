@@ -6,6 +6,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -50,6 +51,7 @@ class AndroidPermissionState(
 
     private fun getPermissionStatus(): Boolean {
         val granted = permission == Permission.SCHEDULE_ALARMS ||
+            (permission == Permission.LOCAL_NETWORK && Build.VERSION.SDK_INT < 37) ||
             ContextCompat.checkSelfPermission(context, permission.toAndroidPermission()) ==
             PackageManager.PERMISSION_GRANTED
 
@@ -113,5 +115,6 @@ private fun Permission.toAndroidPermission() = when (this) {
     Permission.WRITE_CALENDAR -> Manifest.permission.WRITE_CALENDAR
     Permission.READ_CALENDAR -> Manifest.permission.READ_CALENDAR
     Permission.NOTIFICATIONS -> Manifest.permission.POST_NOTIFICATIONS
+    Permission.LOCAL_NETWORK -> Manifest.permission.ACCESS_LOCAL_NETWORK
     Permission.SCHEDULE_ALARMS -> ""
 }
