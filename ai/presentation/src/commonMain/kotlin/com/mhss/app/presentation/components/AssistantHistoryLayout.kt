@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.DrawerDefaults
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.PermanentDrawerSheet
@@ -27,6 +29,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -44,16 +48,24 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun AssistantHistoryLayout(
     drawerState: DrawerState,
-    history: @Composable () -> Unit,
+    history: @Composable (showHistorySidebar: Boolean) -> Unit,
     content: @Composable (showHistorySidebar: Boolean) -> Unit,
 ) {
     val currentHistory by rememberUpdatedState(history)
     val currentContent by rememberUpdatedState(content)
-    val historyContent = remember { movableContentOf { currentHistory() } }
+    val historyContent = remember {
+        movableContentOf<Boolean> { showHistorySidebar -> currentHistory(showHistorySidebar) }
+    }
     val chatContent = remember {
         movableContentOf<Boolean> { showHistorySidebar -> currentContent(showHistorySidebar) }
     }
     var preferredSidebarWidth by rememberSaveable { mutableFloatStateOf(300f) }
+    val isDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val darkDrawerColor = lerp(
+        MaterialTheme.colorScheme.background,
+        MaterialTheme.colorScheme.surfaceVariant,
+        0.67f
+    )
 
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
         val showHistorySidebar = maxWidth >= TWO_PANE_MIN_WIDTH.dp
@@ -71,8 +83,12 @@ fun AssistantHistoryLayout(
             val resizeDescription = stringResource(Res.string.resize_chat_history)
 
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                PermanentDrawerSheet(Modifier.width(sidebarWidth.dp)) {
-                    historyContent()
+                PermanentDrawerSheet(
+                    modifier = Modifier.width(sidebarWidth.dp),
+                    drawerContainerColor = if (isDarkTheme) darkDrawerColor
+                        else DrawerDefaults.standardContainerColor
+                ) {
+                    historyContent(true)
                 }
                 VerticalDragHandle(
                     modifier = Modifier
@@ -105,7 +121,14 @@ fun AssistantHistoryLayout(
         } else {
             ModalNavigationDrawer(
                 drawerState = drawerState,
-                drawerContent = { ModalDrawerSheet { historyContent() } },
+                drawerContent = {
+                    ModalDrawerSheet(
+                        drawerContainerColor = if (isDarkTheme) darkDrawerColor
+                            else DrawerDefaults.modalContainerColor
+                    ) {
+                        historyContent(false)
+                    }
+                },
                 modifier = Modifier.fillMaxSize()
             ) {
                 chatContent(false)

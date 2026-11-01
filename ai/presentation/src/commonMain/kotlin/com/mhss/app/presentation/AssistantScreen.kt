@@ -97,7 +97,6 @@ fun AssistantScreen(
     val messages by viewModel.messages.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val threads = viewModel.threads.collectAsLazyPagingItems()
-    val currentThreadId by viewModel.currentThreadId.collectAsStateWithLifecycle()
 
     AssistantScreenContent(
         uiState = uiState,
@@ -105,7 +104,7 @@ fun AssistantScreen(
         taskSearchResults = viewModel.taskSearchResults,
         messages = messages,
         threads = threads,
-        currentThreadId = currentThreadId,
+        currentThreadId = uiState.currentThreadId,
         onEvent = viewModel::onEvent,
         navigator = navigator
     )
@@ -160,16 +159,18 @@ fun AssistantScreenContent(
 
     AssistantHistoryLayout(
         drawerState = historyPanelState,
-        history = {
+        history = { showHistorySidebar ->
             ChatHistoryPanel(
                 threads = threads,
                 currentThreadId = currentThreadId,
+                runningThreadIds = uiState.runningThreadIds,
                 onDismiss = {
                     if (historyPanelState.isOpen) scope.launch { historyPanelState.close() }
                 },
                 onThreadSelected = { onEvent(AssistantEvent.LoadThread(it)) },
                 onDeleteThread = { onEvent(AssistantEvent.DeleteThread(it)) },
-                onDeleteAllThreads = { onEvent(AssistantEvent.DeleteAllThreads) }
+                onDeleteAllThreads = { onEvent(AssistantEvent.DeleteAllThreads) },
+                onNavigateBack = if (showHistorySidebar) navigator::goBack else null
             )
         }
     ) { showHistorySidebar ->
@@ -177,6 +178,7 @@ fun AssistantScreenContent(
             topBar = {
                 MyBrainAppBar(
                     title = stringResource(Res.string.assistant),
+                    onNavigateBack = if (showHistorySidebar) null else navigator::goBack,
                     actions = {
                         if (currentThreadId != null) {
                             IconButton(onClick = { onEvent(AssistantEvent.NewChat) }) {

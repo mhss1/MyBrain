@@ -153,7 +153,7 @@ class GeminiNanoServiceImpl(
             instructionsPrefix = systemMessage.takeUnless { supportsSystemPrompt }
         )
         val request = GenerateContentRequest.Builder(contents).apply {
-            temperature =  0.4f
+            temperature =  0.65f
             topK = 20
             enableThinking = supportsThinking
             if (supportsSystemPrompt) systemInstruction = SystemInstruction(systemMessage)
