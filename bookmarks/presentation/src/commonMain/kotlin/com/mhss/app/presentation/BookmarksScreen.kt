@@ -15,15 +15,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -87,7 +86,7 @@ fun BookmarksScreen(
     var orderSettingsVisible by remember { mutableStateOf(false) }
     val liquidState = rememberLiquidState()
     val listState = rememberLazyListState()
-    val gridState = rememberLazyGridState()
+    val gridState = rememberLazyStaggeredGridState()
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState)},
         topBar = {
@@ -174,10 +173,10 @@ fun BookmarksScreen(
                             }
                         }
                     } else {
-                        LazyVerticalGrid(
+                        LazyVerticalStaggeredGrid(
                             state = gridState,
-                            columns = GridCells.Adaptive(150.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            columns = StaggeredGridCells.Adaptive(150.dp),
+                            verticalItemSpacing = 12.dp,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = listTopPadding + 8.dp, bottom = 96.dp)
                         ) {
@@ -198,9 +197,7 @@ fun BookmarksScreen(
                                                     snackbarHostState.showSnackbar(Res.string.invalid_url)
                                                 }
                                             },
-                                            modifier = Modifier
-                                                .animateItem()
-                                                .heightIn(min = 220.dp)
+                                            modifier = Modifier.animateItem()
                                         )
                                     }
                                 } ?: PagingPlaceholder()

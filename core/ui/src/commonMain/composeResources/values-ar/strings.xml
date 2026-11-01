@@ -308,6 +308,7 @@
     <string name="download_model">تحميل النموذج</string>
     <string name="new_chat">محادثة جديدة</string>
     <string name="chat_history">سجل المحادثات</string>
+    <string name="resize_chat_history">تغيير عرض الشريط الجانبي لسجل المحادثات</string>
     <string name="delete_all">حذف الكل</string>
     <string name="delete_all_threads_confirmation">هل أنت متأكد من حذف سجل المحادثات بالكامل؟ لا يمكن التراجع عن هذا الإجراء.</string>
     <string name="delete_thread_confirmation">هل أنت متأكد من حذف هذه المحادثة؟</string>

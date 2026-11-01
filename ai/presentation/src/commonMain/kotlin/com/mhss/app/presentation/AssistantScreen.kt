@@ -27,8 +27,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
@@ -44,7 +42,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -57,6 +54,7 @@ import com.mhss.app.domain.model.AiMessage
 import com.mhss.app.domain.model.AiMessageAttachment
 import com.mhss.app.domain.model.AssistantThread
 import com.mhss.app.presentation.components.AssistantChatBar
+import com.mhss.app.presentation.components.AssistantHistoryLayout
 import com.mhss.app.presentation.components.AttachNoteSheet
 import com.mhss.app.presentation.components.AttachTaskSheet
 import com.mhss.app.presentation.components.AttachmentDropDownMenu
@@ -160,22 +158,21 @@ fun AssistantScreenContent(
         }
     }
 
-    ModalNavigationDrawer(
+    AssistantHistoryLayout(
         drawerState = historyPanelState,
-        drawerContent = {
-            ModalDrawerSheet {
-                ChatHistoryPanel(
-                    threads = threads,
-                    currentThreadId = currentThreadId,
-                    onDismiss = { scope.launch { historyPanelState.close() } },
-                    onThreadSelected = { onEvent(AssistantEvent.LoadThread(it)) },
-                    onDeleteThread = { onEvent(AssistantEvent.DeleteThread(it)) },
-                    onDeleteAllThreads = { onEvent(AssistantEvent.DeleteAllThreads) }
-                )
-            }
-        },
-        modifier = Modifier.fillMaxSize().clipToBounds()
-    ) {
+        history = {
+            ChatHistoryPanel(
+                threads = threads,
+                currentThreadId = currentThreadId,
+                onDismiss = {
+                    if (historyPanelState.isOpen) scope.launch { historyPanelState.close() }
+                },
+                onThreadSelected = { onEvent(AssistantEvent.LoadThread(it)) },
+                onDeleteThread = { onEvent(AssistantEvent.DeleteThread(it)) },
+                onDeleteAllThreads = { onEvent(AssistantEvent.DeleteAllThreads) }
+            )
+        }
+    ) { showHistorySidebar ->
         Scaffold(
             topBar = {
                 MyBrainAppBar(
@@ -189,11 +186,13 @@ fun AssistantScreenContent(
                                 )
                             }
                         }
-                        IconButton(onClick = { scope.launch { historyPanelState.open() } }) {
-                            Icon(
-                                painter = painterResource(Res.drawable.ic_history),
-                                contentDescription = stringResource(Res.string.chat_history)
-                            )
+                        if (!showHistorySidebar) {
+                            IconButton(onClick = { scope.launch { historyPanelState.open() } }) {
+                                Icon(
+                                    painter = painterResource(Res.drawable.ic_history),
+                                    contentDescription = stringResource(Res.string.chat_history)
+                                )
+                            }
                         }
                     }
                 )
