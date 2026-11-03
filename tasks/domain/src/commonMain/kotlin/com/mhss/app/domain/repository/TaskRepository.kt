@@ -36,6 +36,8 @@ interface TaskRepository {
 
     suspend fun getTaskById(id: String): Task?
 
+    fun observeTaskById(id: String): Flow<Task?>
+
     suspend fun getTaskByAlarm(alarmId: Int): Task?
 
     fun searchTasks(title: String): Flow<List<Task>>

@@ -8,7 +8,7 @@ import com.mhss.app.domain.model.SubTask
 import com.mhss.app.domain.model.Task
 import com.mhss.app.domain.use_case.CanScheduleAlarmsUseCase
 import com.mhss.app.domain.use_case.DeleteTaskUseCase
-import com.mhss.app.domain.use_case.GetTaskByIdUseCase
+import com.mhss.app.domain.use_case.ObserveTaskByIdUseCase
 import com.mhss.app.domain.use_case.UpsertTaskUseCase
 import com.mhss.app.ui.Res
 import com.mhss.app.ui.error_item_not_found
@@ -30,30 +30,84 @@ import org.koin.core.annotation.Provided
 
 @KoinViewModel
 class TaskDetailsViewModel(
-    private val getTask: GetTaskByIdUseCase,
+    private val observeTask: ObserveTaskByIdUseCase,
     private val upsertTask: UpsertTaskUseCase,
     private val deleteTask: DeleteTaskUseCase,
     private val canScheduleAlarms: CanScheduleAlarmsUseCase,
     @Named("applicationScope") private val applicationScope: CoroutineScope,
-    @Provided taskId: String
+    @Provided private val taskId: String
 ) : ViewModel() {
 
     private val _taskDetailsUiState = MutableStateFlow(TaskDetailsUiState())
     val taskDetailsUiState = _taskDetailsUiState.asStateFlow()
 
+    private var taskLoaded = false
     private var savedTask: Task? = null
     private var autoSaveJob: Job? = null
     private val saveMutex = Mutex()
 
     init {
         viewModelScope.launch {
-            val task = getTask(taskId)
-            if (taskId.isNotBlank() && task == null) {
+            observeTask(taskId).collect { storedTask ->
+                saveMutex.withLock { applyStoredTask(storedTask) }
+            }
+        }
+    }
+
+    private fun applyStoredTask(storedTask: Task?) {
+        if (!taskLoaded) {
+            taskLoaded = true
+            loadInitialTask(storedTask)
+            return
+        }
+        val previousTask = savedTask ?: return
+        if (storedTask == null) {
+            closeDeletedTask()
+            return
+        }
+        applyExternalCompletionChanges(previousTask, storedTask)
+    }
+
+    private fun loadInitialTask(task: Task?) {
+        if (taskId.isNotBlank() && task == null) {
+            viewModelScope.launch {
                 taskDetailsUiState.value.snackbarHostState.showSnackbar(Res.string.error_item_not_found)
             }
-            savedTask = task
-            _taskDetailsUiState.update { it.copy(task = task) }
         }
+        savedTask = task
+        _taskDetailsUiState.update { it.copy(task = task) }
+    }
+
+    private fun closeDeletedTask() {
+        autoSaveJob?.cancel()
+        savedTask = null
+        _taskDetailsUiState.update { it.copy(navigateUp = true) }
+    }
+
+    private fun applyExternalCompletionChanges(previousTask: Task, storedTask: Task) {
+        if (storedTask.updatedDate < previousTask.updatedDate) return
+        val completionStateChanged = storedTask.isCompleted != previousTask.isCompleted ||
+                storedTask.dueDate != previousTask.dueDate ||
+                storedTask.alarmId != previousTask.alarmId
+        if (!completionStateChanged) return
+
+        _taskDetailsUiState.update { state ->
+            val currentTask = state.task ?: return@update state
+            val completedEditedLocally = currentTask.isCompleted != previousTask.isCompleted
+            val dueDateEditedLocally = currentTask.dueDate != previousTask.dueDate
+            state.copy(
+                task = currentTask.copy(
+                    isCompleted = if (completedEditedLocally) currentTask.isCompleted else storedTask.isCompleted,
+                    dueDate = if (dueDateEditedLocally) currentTask.dueDate else storedTask.dueDate,
+                    alarmId = storedTask.alarmId
+                )
+            )
+        }
+        savedTask = previousTask.copy(
+            isCompleted = storedTask.isCompleted,
+            dueDate = storedTask.dueDate,
+            alarmId = storedTask.alarmId
+        )
     }
 
     fun onEvent(event: TaskDetailsEvent) {

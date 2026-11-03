@@ -70,6 +70,9 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE id = :id")
     suspend fun getTask(id: String): TaskEntity?
 
+    @Query("SELECT * FROM tasks WHERE id = :id")
+    fun observeTask(id: String): Flow<TaskEntity?>
+
     @Query("SELECT * FROM tasks WHERE id IN (:ids)")
     suspend fun getTasksByIds(ids: List<String>): List<TaskEntity>
 

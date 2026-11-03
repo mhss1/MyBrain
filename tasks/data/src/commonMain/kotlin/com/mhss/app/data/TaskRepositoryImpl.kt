@@ -25,6 +25,7 @@ import com.mhss.app.preferences.domain.model.SortType
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -124,6 +125,13 @@ class TaskRepositoryImpl(
         return withContext(ioDispatcher) {
             taskDao.getTask(id)?.toTask()
         }
+    }
+
+    override fun observeTaskById(id: String): Flow<Task?> {
+        return taskDao.observeTask(id)
+            .map { it?.toTask() }
+            .distinctUntilChanged()
+            .flowOn(ioDispatcher)
     }
 
     override suspend fun getTaskByAlarm(alarmId: Int): Task? {
