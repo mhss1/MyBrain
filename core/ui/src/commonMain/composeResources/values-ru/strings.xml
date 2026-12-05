@@ -107,7 +107,7 @@
     <string name="diary_chart">График</string>
     <string name="mood_during_month">Ваше настроение в течение месяца</string>
     <string name="mood_during_year">Ваше настроение в течение года</string>
-    <string name="percent">%1$d%%</string>
+    <string name="percent">%1$d%</string>
     <string name="mood_flow">Изменение настроения</string>
     <string name="mood_summary">Обзор настроения</string>
     <string name="your_mood_was">"Ваше настроение было "</string>

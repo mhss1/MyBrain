@@ -124,7 +124,7 @@
     <string name="diary_chart">Diary chart</string>
     <string name="mood_during_month">Your mood during the month</string>
     <string name="mood_during_year">Your mood during the year</string>
-    <string name="percent">%1$d%%</string>
+    <string name="percent">%1$d%</string>
     <string name="mood_flow">Mood flow</string>
     <string name="mood_summary">Mood summary</string>
     <string name="your_mood_was">Your mood was </string>

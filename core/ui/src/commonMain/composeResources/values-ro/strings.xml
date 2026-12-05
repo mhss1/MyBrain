@@ -107,7 +107,7 @@
     <string name="diary_chart">Graficul jurnalului</string>
     <string name="mood_during_month">Dispoziția ta pe parcursul lunii</string>
     <string name="mood_during_year">Dispoziția ta pe parcursul anului</string>
-    <string name="percent">%1$d%%</string>
+    <string name="percent">%1$d%</string>
     <string name="mood_flow">Fluxul dispoziției</string>
     <string name="mood_summary">Rezumatul dispoziției</string>
     <string name="your_mood_was">"Dispoziția ta a fost "</string>

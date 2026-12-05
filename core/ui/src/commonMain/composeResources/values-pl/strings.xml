@@ -107,7 +107,7 @@
     <string name="diary_chart">Wykres dziennika</string>
     <string name="mood_during_month">Twój nastrój na przestrzeni miesiąca</string>
     <string name="mood_during_year">Twój nastrój na przestrzeni roku</string>
-    <string name="percent">%1$d%%</string>
+    <string name="percent">%1$d%</string>
     <string name="mood_flow">Wykres nastroju</string>
     <string name="mood_summary">Podsumowanie nastroju</string>
     <string name="your_mood_was">"Miałeś "</string>

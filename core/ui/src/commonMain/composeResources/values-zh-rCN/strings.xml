@@ -107,7 +107,7 @@
     <string name="diary_chart">统计图表</string>
     <string name="mood_during_month">本月心情</string>
     <string name="mood_during_year">年度心情</string>
-    <string name="percent">%1$d%%</string>
+    <string name="percent">%1$d%</string>
     <string name="mood_flow">情绪波动</string>
     <string name="mood_summary">情绪统计</string>
     <string name="your_mood_was">"在大部分时候你的情绪是"</string>

@@ -15,9 +15,7 @@
   
 <h3 align="center">All-in-one productivity app and AI assistant with Tasks, Notes, Calendar, Diary and Bookmarks.</h3>
 
-![MyBrain banner](https://github.com/user-attachments/assets/4dabc54e-5925-4fd5-a940-fef4b2741787)
-
-[screenshots made by previewed](https://previewed.app/template/00CBF3F6)
+![MyBrain banner](assets/banner.png)
 
 [<img src="https://github.com/ImranR98/Obtainium/blob/main/assets/graphics/badge_obtainium.png"
 alt="Get it on Obtainium"

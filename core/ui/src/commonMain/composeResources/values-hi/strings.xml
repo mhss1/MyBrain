@@ -107,7 +107,7 @@
     <string name="diary_chart">डायरी चार्ट</string>
     <string name="mood_during_month">महीने के दौरान आपका मूड</string>
     <string name="mood_during_year">वर्ष के दौरान आपका मूड</string>
-    <string name="percent">%1$d%%</string>
+    <string name="percent">%1$d%</string>
     <string name="mood_flow">मूड फ्लो</string>
     <string name="mood_summary">मूड सारांश</string>
     <string name="your_mood_was">"आपका मूड"</string>

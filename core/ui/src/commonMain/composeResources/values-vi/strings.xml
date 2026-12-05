@@ -107,7 +107,7 @@
     <string name="diary_chart">Biểu đồ nhật ký</string>
     <string name="mood_during_month">Tâm trạng của bạn trong tháng</string>
     <string name="mood_during_year">Tâm trạng của bạn trong năm</string>
-    <string name="percent">%1$d%%</string>
+    <string name="percent">%1$d%</string>
     <string name="mood_flow">Dòng tâm trạng</string>
     <string name="mood_summary">Tóm tắt tâm trạng</string>
     <string name="your_mood_was">"Tâm trạng của bạn lúc đó là"</string>

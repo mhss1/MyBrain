@@ -125,7 +125,7 @@
     <string name="diary_chart">ملخص اليوميات</string>
     <string name="mood_during_month">مزاجك على مدار الشهر</string>
     <string name="mood_during_year">مزاجك على مدار السنة</string>
-    <string name="percent">%1$d%%</string>
+    <string name="percent">%1$d%</string>
     <string name="mood_flow">تغير المزاج</string>
     <string name="mood_summary">ملخص المزاج</string>
     <string name="your_mood_was">مزاجك كان </string>
