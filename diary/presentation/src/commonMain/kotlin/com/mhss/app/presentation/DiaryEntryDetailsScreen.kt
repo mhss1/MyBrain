@@ -35,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -70,6 +71,7 @@ import com.mhss.app.ui.snackbar.LocalisedSnackbarHost
 import com.mhss.app.ui.title
 import com.mikepenz.markdown.coil2.Coil2ImageTransformerImpl
 import com.mikepenz.markdown.m3.Markdown
+import com.mikepenz.markdown.model.parseMarkdown
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -184,7 +186,7 @@ fun DiaryEntryDetailsScreen(
                 if (readingMode) {
                     SelectionContainer {
                         Markdown(
-                            content = entry.content.withHardLineBreaks(),
+                            state = remember(entry.content) { parseMarkdown(entry.content.withHardLineBreaks()) },
                             modifier = Modifier.fillMaxWidth(),
                             imageTransformer = Coil2ImageTransformerImpl,
                             typography = defaultMarkdownTypography()
