@@ -21,30 +21,35 @@
 
 [<img src="https://github.com/ImranR98/Obtainium/blob/main/assets/graphics/badge_obtainium.png"
 alt="Get it on Obtainium"
-height="80">](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://add/https://github.com/mhss1/MyBrain)
+height="80" align="middle">](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://add/https://github.com/mhss1/MyBrain)
 [<img src="https://github.com/mhss1/MyBrain/assets/58703865/94cbf557-b1a9-4339-b6b4-def21dde3c11"
      alt="Get it on GitHub"
-     height="80">](https://github.com/mhss1/MyBrain/releases/latest)
-
-> **F-Droid notice:** My Brain is being discontinued on F-Droid because future releases will introduce native dependencies that would add significant build and maintenance complexity, and may use proprietary components such as Google ML Kit that are incompatible with F-Droid's policy. If you currently use the F-Droid version, export your data first, then install the latest version from [GitHub Releases](https://github.com/mhss1/MyBrain/releases/latest) and import your data.
-      
+     height="80" align="middle">](https://github.com/mhss1/MyBrain/releases/latest)
+[<img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/refs/heads/main/assets/orion-badge.png"
+     alt="Get it on Orion Store"
+     height="54" align="middle">](https://rookieenough.github.io/Orion-Data/app/?id=mybrain)
+ 
 ## Features
 
 - Local and private, with no data collection and a focus on performance and memory efficiency.
 - Encrypted Local device sync for tasks, notes, diary entries, bookmarks, and AI conversations over the same local network.
 - Create tasks with priority, sub-tasks, due date and reminders.
-- Create Notes that supports markdown which enables you to use Headers, lists, links etc..
+- Create Notes that supports markdown which enables you to use Headers, lists, links etc.., with a formatting bar for quick editing.
 - Record your mood daily and view your mood summary with beautiful graphs.
 - Save bookmarks for later by using the share menu from any other app.
 - View your calendar events in a modern list and monthly views with a beautiful home screen widget.
-- Dashboard screen to see your tasks, calendar events, and more to see your day at a glance.
+- Customizable dashboard to see your tasks, calendar events, and more at a glance. Reorder, resize, and hide widgets, or add your own AI-generated ones.
 - AI assistant and Agent to help you with your daily workflow. You can chat and attach objects and also ask the AI to create and find items for you.
+- AI visualizations: ask the AI to render interactive charts, tables, diagrams, and live app data, then pin them to your dashboard.
+- Use cloud AI providers (OpenAI, Gemini, Anthropic, OpenRouter), local servers (Ollama, LM Studio), or run fully on-device with Gemini Nano, with multiple conversations running in parallel.
+- Adaptive layouts for tablets, foldables, and large screens.
 
 ## Technologies
 
 - Kotlin Multiplatform, currently targeting Android.
 - Multi-module project.
-- Compose Multiplatform with Material 3.
+- Compose Multiplatform.
+- Navigation 3
 - Widgets made with Jetpack Glance.
 - Following Clean Architecture approach. 
 - MVI Design Pattern.
