@@ -131,11 +131,10 @@ class TaskDetailsViewModel(
     }
 
     private fun updateDueDateEnabled(enabled: Boolean) {
+        editTask { copy(dueDate = if (enabled) now() else null) }
         if (enabled && !canScheduleAlarms()) {
             _taskDetailsUiState.update { it.copy(alarmError = true) }
-            return
         }
-        editTask { copy(dueDate = if (enabled) now() else null) }
     }
 
     private fun Task.withRestoredSubTask(subTask: SubTask, index: Int): Task {
