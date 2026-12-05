@@ -1,20 +1,27 @@
 package com.mhss.app.data.gemininano
 
+import ai.koog.agents.core.tools.ToolDescriptor
+import ai.koog.prompt.message.Message
 import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
+import com.google.mlkit.genai.prompt.Feature
+import com.google.mlkit.genai.prompt.GenerateContentRequest
 import com.google.mlkit.genai.prompt.Generation
 import com.google.mlkit.genai.prompt.GenerativeModel
 import com.google.mlkit.genai.prompt.ModelPreference
 import com.google.mlkit.genai.prompt.ModelReleaseStage
-import com.google.mlkit.genai.prompt.PromptPrefix
+import com.google.mlkit.genai.prompt.SystemInstruction
 import com.google.mlkit.genai.prompt.TextPart
 import com.google.mlkit.genai.prompt.generateContentRequest
 import com.google.mlkit.genai.prompt.generationConfig
 import com.google.mlkit.genai.prompt.modelConfig
+import com.google.mlkit.genai.schema.tools.FunctionDeclaration
+import com.mhss.app.data.nano.GeminiNanoChatClient
 import com.mhss.app.domain.gemininano.GeminiNanoMode
 import com.mhss.app.domain.gemininano.GeminiNanoService
 import com.mhss.app.domain.gemininano.GeminiNanoStatus
 import com.mhss.app.domain.model.AiMessage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -30,10 +37,10 @@ import org.koin.core.annotation.Named
 import org.koin.core.annotation.Single
 import java.io.Closeable
 
-@Single(binds = [GeminiNanoService::class])
+@Single(binds = [GeminiNanoService::class, GeminiNanoChatClient::class])
 class GeminiNanoServiceImpl(
     @Named("applicationScope") private val applicationScope: CoroutineScope
-) : GeminiNanoService, Closeable {
+) : GeminiNanoService, GeminiNanoChatClient, Closeable {
 
     private val _status = MutableStateFlow<GeminiNanoStatus>(GeminiNanoStatus.Checking)
     override val status: StateFlow<GeminiNanoStatus> = _status.asStateFlow()
@@ -45,6 +52,8 @@ class GeminiNanoServiceImpl(
     private var detectedReleaseStage: Int = ModelReleaseStage.PREVIEW
     private var downloadingMode: GeminiNanoMode? = null
     private var downloadingReleaseStage: Int? = null
+    private var cachedTools: Pair<List<ToolDescriptor>, List<FunctionDeclaration>>? = null
+    private var cachedFeatures: Pair<GenerativeModel, List<Int>>? = null
 
     override suspend fun refreshStatus(mode: GeminiNanoMode) {
         if (downloadJob?.isActive == true && downloadingMode == mode) return
@@ -54,6 +63,7 @@ class GeminiNanoServiceImpl(
             downloadingReleaseStage = null
         }
         _status.value = GeminiNanoStatus.Checking
+        cachedFeatures = null
         var releaseStage = ModelReleaseStage.PREVIEW
         var status = checkAvailability(mode, releaseStage)
 
@@ -75,10 +85,11 @@ class GeminiNanoServiceImpl(
         releaseStage: Int
     ): GeminiNanoStatus {
         return runCatching {
-            val status = getOrInitModel(mode, releaseStage).checkStatus()
+            val model = getOrInitModel(mode, releaseStage)
+            val status = model.checkStatus()
             when (status) {
                 FeatureStatus.AVAILABLE -> {
-                    GeminiNanoStatus.Ready
+                    getReadyStatus(model)
                 }
                 FeatureStatus.DOWNLOADABLE -> GeminiNanoStatus.Downloadable()
                 FeatureStatus.DOWNLOADING -> {
@@ -89,8 +100,36 @@ class GeminiNanoServiceImpl(
                 else -> GeminiNanoStatus.Unsupported()
             }
         }.getOrElse { e ->
+            if (e is CancellationException) throw e
             GeminiNanoStatus.Unsupported(e.message)
         }
+    }
+
+    private suspend fun getReadyStatus(model: GenerativeModel): GeminiNanoStatus.Ready {
+        val modelName = try {
+            model.getBaseModelName().takeIf { it.isNotBlank() }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            null
+        }
+        return GeminiNanoStatus.Ready(modelName, Feature.FUNCTION_CALLING in getAvailableFeatures(model))
+    }
+
+    override suspend fun supportsTools(mode: GeminiNanoMode): Boolean {
+        return Feature.FUNCTION_CALLING in getAvailableFeatures(getOrInitModel(mode, detectedReleaseStage))
+    }
+
+    private suspend fun getAvailableFeatures(model: GenerativeModel): List<Int> {
+        val cached = cachedFeatures
+        if (cached != null && cached.first === model) return cached.second
+        val features = try {
+            model.getAvailableFeatures()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            return emptyList()
+        }
+        cachedFeatures = model to features
+        return features
     }
 
     override fun download(mode: GeminiNanoMode) {
@@ -100,16 +139,35 @@ class GeminiNanoServiceImpl(
     override suspend fun sendMessage(
         messages: List<AiMessage>,
         systemMessage: String,
-        mode: GeminiNanoMode
-    ): String {
+        mode: GeminiNanoMode,
+        tools: List<ToolDescriptor>
+    ): Message.Assistant {
         val model = getOrInitModel(mode, detectedReleaseStage)
-        val request = generateContentRequest(TextPart(toGeminiNanoPrompt(messages))) {
-            temperature = 0.65f
+        val features = getAvailableFeatures(model)
+        val supportsTools = Feature.FUNCTION_CALLING in features
+        val supportsSystemPrompt = Feature.SYSTEM_PROMPT in features
+        val supportsThinking = Feature.THINKING_MODE in features
+        val declarations = if (supportsTools) getToolDeclarations(tools) else emptyList()
+        val contents = messages.toNanoContents(
+            supportsTools = supportsTools,
+            instructionsPrefix = systemMessage.takeUnless { supportsSystemPrompt }
+        )
+        val request = GenerateContentRequest.Builder(contents).apply {
+            temperature =  0.65f
             topK = 20
-            promptPrefix = PromptPrefix(systemMessage)
-        }
+            enableThinking = supportsThinking
+            if (supportsSystemPrompt) systemInstruction = SystemInstruction(systemMessage)
+            if (declarations.isNotEmpty()) setTools(declarations)
+        }.build()
 
-        return model.generateContent(request).candidates.firstOrNull()?.text ?: ""
+        val response = model.generateContent(request)
+        return response.candidates.firstOrNull().toKoogMessage()
+    }
+
+    private fun getToolDeclarations(tools: List<ToolDescriptor>): List<FunctionDeclaration> {
+        val cached = cachedTools
+        if (cached != null && cached.first == tools) return cached.second
+        return tools.map { it.toFunctionDeclaration() }.also { cachedTools = tools to it }
     }
 
     override fun sendPrompt(
@@ -136,7 +194,8 @@ class GeminiNanoServiceImpl(
         downloadJob = applicationScope.launch {
             _status.value = GeminiNanoStatus.Downloadable(isDownloading = true)
             var totalBytes = 0L
-            getOrInitModel(mode, releaseStage).download()
+            val downloadingModel = getOrInitModel(mode, releaseStage)
+            downloadingModel.download()
                 .catch { e ->
                     _status.value = GeminiNanoStatus.Error(e.message ?: "Download failed")
                     downloadingMode = null
@@ -170,7 +229,7 @@ class GeminiNanoServiceImpl(
                             downloadingReleaseStage = null
                         }
                         is DownloadStatus.DownloadCompleted -> {
-                            _status.value = GeminiNanoStatus.Ready
+                            _status.value = getReadyStatus(downloadingModel)
                             downloadingMode = null
                             downloadingReleaseStage = null
                         }
@@ -185,6 +244,7 @@ class GeminiNanoServiceImpl(
     ): GenerativeModel {
         if (model != null && currentMode == mode && currentReleaseStage == releaseStage) return model!!
         model?.close()
+        cachedFeatures = null
         currentMode = mode
         currentReleaseStage = releaseStage
         return Generation.getClient(
@@ -212,6 +272,7 @@ class GeminiNanoServiceImpl(
         downloadingReleaseStage = null
         model?.close()
         model = null
+        cachedFeatures = null
     }
 }
 
@@ -220,28 +281,4 @@ private fun GeminiNanoMode.toModelPreference(): Int {
         GeminiNanoMode.Fast -> ModelPreference.FAST
         GeminiNanoMode.Full -> ModelPreference.FULL
     }
-}
-
-private fun toGeminiNanoPrompt(messages: List<AiMessage>): String = buildString {
-    messages.forEach { message ->
-        when (message) {
-            is AiMessage.UserMessage -> {
-                append("user: ")
-                append(message.content)
-                append(message.attachmentsText)
-                append("\n")
-            }
-            is AiMessage.AssistantMessage -> {
-                append("model: ")
-                append(message.content)
-                append("\n")
-            }
-            is AiMessage.ToolCall -> {
-                append("tool: ")
-                append(message.resultRawContent)
-                append("\n")
-            }
-        }
-    }
-    append("model: ")
 }

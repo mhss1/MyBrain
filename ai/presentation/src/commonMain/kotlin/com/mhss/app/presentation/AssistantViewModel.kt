@@ -35,25 +35,30 @@ import com.mhss.app.preferences.domain.use_case.GetPreferenceUseCase
 import com.mhss.app.ui.ItemView
 import com.mhss.app.ui.toIntList
 import com.mhss.app.ui.toNotesView
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -79,24 +84,22 @@ class AssistantViewModel(
     private val getTaskById: GetTaskByIdUseCase,
 ) : ViewModel() {
 
-    private val _currentThreadId = MutableStateFlow<String?>(null)
-    val currentThreadId: StateFlow<String?> = _currentThreadId.asStateFlow()
+    private val _uiState = MutableStateFlow(UiState())
+    val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
-    val messages: StateFlow<List<AiMessage>> = _currentThreadId
+    val messages: StateFlow<List<AiMessage>> = _uiState
+        .map { it.currentThreadId }
+        .distinctUntilChanged()
         .flatMapLatest { id ->
-            id?.let { getThreadMessages(it) } ?: flowOf(emptyList())
+            id?.let { getThreadMessages(it).onStart { emit(emptyList()) } }
+                ?: flowOf(emptyList())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val threads = getAssistantThreads.paged().cachedIn(viewModelScope)
 
-    private val _uiState = MutableStateFlow(UiState())
-    val uiState: StateFlow<UiState> = _uiState.asStateFlow()
-
     private val exceptionHandler = CoroutineExceptionHandler { _, e ->
-        val error = if (e is AiRepositoryException) e.failure
-        else AssistantResult.OtherError(e.message)
-        _uiState.update { it.copy(error = error) }
+        setThreadError(_uiState.value.currentThreadId, e)
     }
 
     private val noteSearchQuery = MutableStateFlow("")
@@ -111,13 +114,15 @@ class AssistantViewModel(
         searchTasks.paged(query)
     }.cachedIn(viewModelScope)
 
-    private var sendMessageJob: Job? = null
+    private val threadRequests = HashMap<String, ThreadRequest>()
+    private val deletingThreadIds = HashSet<String>()
+    private var deletingAllThreads = false
 
     init {
         viewModelScope.launch(exceptionHandler) {
             getPreference(
                 intPreferencesKey(PrefsConstants.NOTE_VIEW_KEY),
-                ItemView.LIST.value
+                ItemView.GRID.value
             ).onEach { value ->
                 _uiState.update { it.copy(noteView = value.toNotesView()) }
             }.collect()
@@ -134,73 +139,7 @@ class AssistantViewModel(
     fun onEvent(event: AssistantEvent) {
         when (event) {
             is AssistantEvent.SendMessage -> {
-                sendMessageJob?.cancel()
-                sendMessageJob = viewModelScope.launch(exceptionHandler) {
-                    val currentThread = _currentThreadId.value
-                    val threadId = currentThread ?: Uuid.generateV7().toString()
-
-                    val title = event.content.take(100)
-                    if (currentThread == null) {
-                        val newThread = AssistantThread(
-                            id = threadId,
-                            title = title,
-                            createdAt = now(),
-                            updatedAt = now()
-                        )
-                        saveAssistantThread(newThread)
-                        _currentThreadId.value = threadId
-                    }
-
-                    val userMessage = AiMessage.UserMessage(
-                        content = event.content,
-                        attachments = event.attachments,
-                        attachmentsText = getAttachmentText(event.attachments),
-                        time = now(),
-                        uuid = Uuid.generateV7().toString()
-                    )
-
-                    val currentHistory = messages.value
-                    saveAssistantMessage(threadId, userMessage)
-
-                    _uiState.update {
-                        it.copy(
-                            attachments = emptyList(),
-                            loading = true,
-                            error = null
-                        )
-                    }
-
-                    val allMessages = listOf(userMessage) + currentHistory
-
-                    sendAiMessage(allMessages.asReversed())
-                        .catch { e ->
-                            delay(300)
-
-                            val error = if (e is AiRepositoryException) {
-                                e.failure
-                            } else {
-                                AssistantResult.OtherError(e.message)
-                            }
-
-                            val latestMessage = messages.value.firstOrNull()
-                            if (latestMessage is AiMessage.UserMessage && error !is AssistantResult.ToolCallLimitExceeded) {
-                                deleteAssistantMessage(latestMessage.uuid)
-                            }
-
-                            _uiState.update {
-                                it.copy(
-                                    loading = false,
-                                    error = error
-                                )
-                            }
-                        }
-                        .onCompletion {
-                            _uiState.update { it.copy(loading = false) }
-                        }
-                        .collect { msg ->
-                            saveAssistantMessage(threadId, msg)
-                        }
-                }
+                sendMessage(event)
             }
 
             is AssistantEvent.SearchNotes -> {
@@ -249,44 +188,154 @@ class AssistantViewModel(
             }
 
             AssistantEvent.CancelMessage -> {
-                sendMessageJob?.cancel()
-                viewModelScope.launch(exceptionHandler) {
-                    val latestMessage = messages.value.firstOrNull()
-                    if (latestMessage is AiMessage.UserMessage) {
-                        deleteAssistantMessage(latestMessage.uuid)
-                    }
+                threadRequests[_uiState.value.currentThreadId]?.let { request ->
+                    request.removePendingMessageOnCancel = true
+                    request.job.cancel()
                 }
-                _uiState.update { it.copy(loading = false) }
             }
 
             AssistantEvent.NewChat -> {
-                sendMessageJob?.cancel()
-                _currentThreadId.value = null
-                _uiState.update { it.copy(loading = false, error = null) }
+                _uiState.update {
+                    it.copy(currentThreadId = null, threadErrors = it.threadErrors - null)
+                }
             }
 
             is AssistantEvent.LoadThread -> {
-                sendMessageJob?.cancel()
-                _currentThreadId.value = event.threadId
-                _uiState.update { it.copy(loading = false, error = null) }
+                if (!deletingAllThreads && event.threadId !in deletingThreadIds) {
+                    _uiState.update { it.copy(currentThreadId = event.threadId) }
+                }
             }
 
             is AssistantEvent.DeleteThread -> {
-                viewModelScope.launch(exceptionHandler) {
-                    if (_currentThreadId.value == event.threadId) {
-                        sendMessageJob?.cancel()
-                        _currentThreadId.value = null
-                    }
-                    deleteAssistantThread(event.threadId)
-                }
+                deleteThread(event.threadId)
             }
 
             AssistantEvent.DeleteAllThreads -> {
-                viewModelScope.launch(exceptionHandler) {
-                    sendMessageJob?.cancel()
-                    _currentThreadId.value = null
-                    deleteAllAssistantThreads()
+                deleteAllThreads()
+            }
+        }
+    }
+
+    private fun sendMessage(event: AssistantEvent.SendMessage) {
+        val currentThreadId = _uiState.value.currentThreadId
+        if (deletingAllThreads || currentThreadId in deletingThreadIds ||
+            currentThreadId in threadRequests
+        ) return
+
+        val threadId = currentThreadId ?: Uuid.generateV7().toString()
+        val userMessageId = Uuid.generateV7().toString()
+        _uiState.update {
+            it.copy(
+                currentThreadId = threadId,
+                runningThreadIds = it.runningThreadIds + threadId,
+                threadErrors = it.threadErrors - threadId,
+                attachments = emptyList()
+            )
+        }
+
+        val requestExceptionHandler = CoroutineExceptionHandler { _, error ->
+            setThreadError(threadId, error)
+        }
+        var threadCreated = currentThreadId != null
+        val job = viewModelScope.launch(requestExceptionHandler, start = CoroutineStart.LAZY) {
+            try {
+                if (currentThreadId == null) {
+                    saveAssistantThread(
+                        AssistantThread(
+                            id = threadId,
+                            title = event.content.take(100),
+                            createdAt = now(),
+                            updatedAt = now()
+                        )
+                    )
+                    threadCreated = true
                 }
+                val history = getThreadMessages(threadId).first()
+                val userMessage = AiMessage.UserMessage(
+                    content = event.content,
+                    attachments = event.attachments,
+                    attachmentsText = getAttachmentText(event.attachments),
+                    time = now(),
+                    uuid = userMessageId
+                )
+                saveAssistantMessage(threadId, userMessage)
+                val allMessages = listOf(userMessage) + history
+                sendAiMessage(allMessages.asReversed()).collect { message ->
+                    saveAssistantMessage(threadId, message)
+                }
+            } catch (error: CancellationException) {
+                if (threadRequests[threadId]?.removePendingMessageOnCancel == true) {
+                    withContext(NonCancellable) {
+                        removePendingUserMessage(threadId, userMessageId)
+                    }
+                }
+                throw error
+            } catch (error: Exception) {
+                setThreadError(threadId, error)
+                if (error !is AiRepositoryException ||
+                    error.failure !is AssistantResult.ToolCallLimitExceeded
+                ) {
+                    removePendingUserMessage(threadId, userMessageId)
+                }
+            }
+        }
+        threadRequests[threadId] = ThreadRequest(job)
+        job.invokeOnCompletion {
+            threadRequests.remove(threadId)
+            _uiState.update { state ->
+                val resetDraft = !threadCreated && state.currentThreadId == threadId
+                val error = state.threadErrors[threadId]
+                val errors = if (!threadCreated) state.threadErrors - threadId else state.threadErrors
+                state.copy(
+                    currentThreadId = if (resetDraft) null else state.currentThreadId,
+                    runningThreadIds = state.runningThreadIds - threadId,
+                    threadErrors = if (resetDraft && error != null) errors + (null to error) else errors
+                )
+            }
+        }
+        job.start()
+    }
+
+    private suspend fun removePendingUserMessage(threadId: String, userMessageId: String) {
+        val latestMessage = getThreadMessages(threadId).first().firstOrNull()
+        if (latestMessage?.uuid == userMessageId) deleteAssistantMessage(userMessageId)
+    }
+
+    private fun setThreadError(threadId: String?, error: Throwable) {
+        val failure = if (error is AiRepositoryException) error.failure
+        else AssistantResult.OtherError(error.message)
+        _uiState.update { it.copy(threadErrors = it.threadErrors + (threadId to failure)) }
+    }
+
+    private fun deleteThread(threadId: String) {
+        if (deletingAllThreads || !deletingThreadIds.add(threadId)) return
+        _uiState.update {
+            if (it.currentThreadId == threadId) it.copy(currentThreadId = null) else it
+        }
+        viewModelScope.launch(exceptionHandler) {
+            try {
+                threadRequests[threadId]?.job?.cancelAndJoin()
+                deleteAssistantThread(threadId)
+                _uiState.update { it.copy(threadErrors = it.threadErrors - threadId) }
+            } finally {
+                deletingThreadIds.remove(threadId)
+            }
+        }
+    }
+
+    private fun deleteAllThreads() {
+        if (deletingAllThreads) return
+        deletingAllThreads = true
+        _uiState.update { it.copy(currentThreadId = null) }
+        viewModelScope.launch(exceptionHandler) {
+            try {
+                val jobs = threadRequests.values.map { it.job }
+                jobs.forEach { it.cancel() }
+                jobs.joinAll()
+                deleteAllAssistantThreads()
+                _uiState.update { it.copy(threadErrors = emptyMap()) }
+            } finally {
+                deletingAllThreads = false
             }
         }
     }
@@ -328,10 +377,19 @@ class AssistantViewModel(
 
 
     data class UiState(
-        val loading: Boolean = false,
-        val error: AssistantResult.Failure? = null,
+        val currentThreadId: String? = null,
+        val runningThreadIds: Set<String> = emptySet(),
+        val threadErrors: Map<String?, AssistantResult.Failure> = emptyMap(),
         val aiEnabled: Boolean = false,
-        val noteView: ItemView = ItemView.LIST,
+        val noteView: ItemView = ItemView.GRID,
         val attachments: List<AiMessageAttachment> = emptyList(),
+    ) {
+        val loading: Boolean get() = currentThreadId in runningThreadIds
+        val error: AssistantResult.Failure? get() = threadErrors[currentThreadId]
+    }
+
+    private data class ThreadRequest(
+        val job: Job,
+        var removePendingMessageOnCancel: Boolean = false,
     )
 }

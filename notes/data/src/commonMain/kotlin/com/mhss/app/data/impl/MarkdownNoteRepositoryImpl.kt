@@ -52,6 +52,11 @@ class MarkdownNoteRepositoryImpl(
         (if (showAllNotes) getAllNotes(sortOrder) else getAllFolderlessNotes(sortOrder))
             .map { it.take(limit) }
 
+    override fun getRecentNotes(limit: Int): Flow<List<Note>> =
+        markdownFileManager.getAllNotesFlow(rootId)
+            .map { notes -> notes.sortedByDescending { it.updatedDate }.take(limit) }
+            .flowOn(defaultDispatcher)
+
     override suspend fun getAllFullNotes(): List<Note> {
         // External Markdown notes are not included in app exports.
         return emptyList()

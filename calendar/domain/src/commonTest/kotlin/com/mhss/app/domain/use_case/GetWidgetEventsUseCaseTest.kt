@@ -109,7 +109,8 @@ private class FakeCalendarRepository(
     override suspend fun getEvents(
         excludedCalendars: List<Int>,
         until: Long?,
-        limit: Int?
+        limit: Int?,
+        endsAfter: Long?
     ): List<CalendarEvent> {
         failure?.let { throw it }
         requestedLimit = limit

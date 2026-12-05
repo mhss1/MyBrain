@@ -26,8 +26,6 @@ import com.mhss.app.preferences.domain.use_case.SavePreferenceUseCase
 import com.mhss.app.ui.Res
 import com.mhss.app.ui.error_empty_title
 import com.mhss.app.ui.snackbar.showSnackbar
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -38,11 +36,13 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
 import org.koin.core.annotation.Named
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 @OptIn(ExperimentalUuidApi::class, ExperimentalCoroutinesApi::class)
 @KoinViewModel
 class TasksViewModel(
-    private val addTask: UpsertTaskUseCase,
+    private val upsertTask: UpsertTaskUseCase,
     private val getAllTasks: GetAllTasksUseCase,
     private val completeTask: UpdateTaskCompletedUseCase,
     getPreference: GetPreferenceUseCase,
@@ -97,8 +97,8 @@ class TasksViewModel(
                             updatedDate = timestamp,
                             id = Uuid.generateV7().toString()
                         )
-                        val scheduleSuccess = addTask(task)
-                        if (!scheduleSuccess) tasksUiState = tasksUiState.copy(alarmError = true)
+                        val result = upsertTask(task)
+                        if (!result.alarmSchedulingValid) tasksUiState = tasksUiState.copy(alarmError = true)
                     } else {
                         tasksUiState.snackbarHostState.showSnackbar(Res.string.error_empty_title)
                     }

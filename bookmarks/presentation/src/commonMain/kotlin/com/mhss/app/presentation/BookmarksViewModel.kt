@@ -59,7 +59,7 @@ class BookmarksViewModel(
                 ),
                 getPreference(
                     intPreferencesKey(PrefsConstants.BOOKMARK_VIEW_KEY),
-                    ItemView.LIST.value
+                    ItemView.GRID.value
                 )
             ) { order, view ->
                 uiState = uiState.copy(bookmarksSortOrder = order.toSortOrder())
@@ -99,7 +99,7 @@ class BookmarksViewModel(
 
     data class UiState(
         val bookmarksSortOrder: SortOrder = SortOrder.DateModified(SortType.DESC),
-        val bookmarksView: ItemView = ItemView.LIST,
+        val bookmarksView: ItemView = ItemView.GRID,
         val error: Int? = null,
     )
 

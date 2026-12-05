@@ -68,6 +68,11 @@ class BookmarkRepositoryImpl(
             .flowOn(ioDispatcher)
     }
 
+    override fun getRecentBookmarks(limit: Int): Flow<List<Bookmark>> =
+        bookmarkDao.getRecentBookmarks(limit)
+            .map { bookmarks -> bookmarks.map { it.toBookmark() } }
+            .flowOn(ioDispatcher)
+
     override suspend fun getFullBookmarksPage(afterId: String, limit: Int): List<Bookmark> {
         return withContext(ioDispatcher) {
             bookmarkDao.getFullBookmarksPage(afterId, limit).map { it.toBookmark() }

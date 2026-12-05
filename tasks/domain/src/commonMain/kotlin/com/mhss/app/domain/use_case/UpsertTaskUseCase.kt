@@ -4,6 +4,7 @@ import com.mhss.app.alarm.use_case.DeleteAlarmUseCase
 import com.mhss.app.alarm.use_case.UpsertAlarmUseCase
 import com.mhss.app.domain.model.Task
 import com.mhss.app.domain.model.TaskFrequency
+import com.mhss.app.domain.model.UpsertTaskResult
 import com.mhss.app.domain.repository.TaskRepository
 import com.mhss.app.widget.WidgetUpdater
 import kotlinx.datetime.DateTimePeriod
@@ -26,7 +27,7 @@ class UpsertTaskUseCase(
         previousTask: Task? = null,
         updateWidget: Boolean = true,
         notifySyncChanges: Boolean = true
-    ): Boolean {
+    ): UpsertTaskResult {
         val nowMillis = now().toEpochMilliseconds()
 
         val taskWithResolvedRecurrence = task.rollRecurringDueDateIfNeeded(
@@ -51,7 +52,10 @@ class UpsertTaskUseCase(
         tasksRepository.upsertTask(updatedTask, notifyChange = notifySyncChanges)
         if (updateWidget) widgetUpdater.updateAll(WidgetUpdater.WidgetType.Tasks)
 
-        return isAlarmSchedulingValid(updatedTask)
+        return UpsertTaskResult(
+            task = updatedTask,
+            alarmSchedulingValid = isAlarmSchedulingValid(updatedTask)
+        )
     }
 
     private fun Task.rollRecurringDueDateIfNeeded(previousTask: Task?, nowMillis: Long): Task {

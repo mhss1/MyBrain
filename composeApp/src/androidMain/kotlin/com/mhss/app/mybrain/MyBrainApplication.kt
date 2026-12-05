@@ -28,7 +28,6 @@ import com.mhss.app.domain.di.DiaryDomainModule
 import com.mhss.app.domain.di.NoteDomainModule
 import com.mhss.app.domain.di.SettingsDomainModule
 import com.mhss.app.domain.di.TasksDomainModule
-import com.mhss.app.mybrain.appfunctions.AppFunctionsModule
 import com.mhss.app.mybrain.di.MainPresentationModule
 import com.mhss.app.mybrain.notification.NotificationConstants
 import com.mhss.app.mybrain.sync.SyncOrchestrator
@@ -187,7 +186,6 @@ class MyBrainApplication : Application() {
         AiPresentationModule::class,
         CoroutinesModule::class,
         DatabaseModule::class,
-        AppFunctionsModule::class,
         LocalSyncModule::class
     ]
 )

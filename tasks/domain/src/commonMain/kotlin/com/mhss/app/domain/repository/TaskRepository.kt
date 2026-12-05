@@ -1,6 +1,7 @@
 package com.mhss.app.domain.repository
 
 import androidx.paging.PagingData
+import com.mhss.app.domain.model.Priority
 import com.mhss.app.domain.model.Task
 import com.mhss.app.domain.model.TaskSummary
 import com.mhss.app.preferences.domain.model.SortOrder
@@ -25,7 +26,17 @@ interface TaskRepository {
 
     fun getTaskSummary(createdAfter: Long): Flow<TaskSummary>
 
+    fun getIncompleteTasksDueBetween(start: Long, end: Long, limit: Int): Flow<List<Task>>
+
+    fun countIncompleteTasksDueBetween(start: Long, end: Long): Flow<Int>
+
+    fun countIncompleteTasksByPriority(): Flow<Map<Priority, Int>>
+
+    fun getCompletedTaskDates(since: Long): Flow<List<Long>>
+
     suspend fun getTaskById(id: String): Task?
+
+    fun observeTaskById(id: String): Flow<Task?>
 
     suspend fun getTaskByAlarm(alarmId: Int): Task?
 

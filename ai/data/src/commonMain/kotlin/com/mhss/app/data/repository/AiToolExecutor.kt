@@ -29,11 +29,15 @@ import com.mhss.app.data.tools.SearchTasksResult
 import com.mhss.app.data.tools.TaskIdResult
 import com.mhss.app.data.tools.TaskIdsResult
 import com.mhss.app.data.tools.TaskResult
+import com.mhss.app.data.tools.VisualizeResult
 import com.mhss.app.domain.model.AiMessage
 import com.mhss.app.domain.model.ToolCallResultObject
 import com.mhss.app.domain.use_case.GetCalendarEventByIdUseCase
 import com.mhss.app.domain.use_case.GetNoteUseCase
 import com.mhss.app.domain.use_case.GetTaskByIdUseCase
+import com.mhss.app.visualization.VISUALIZE_TOOL_NAME
+import com.mhss.app.visualization.VisualizationCodec
+import kotlinx.serialization.json.Json
 import org.koin.core.annotation.Single
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -45,7 +49,9 @@ class AiToolExecutor(
     private val getCalendarEventById: GetCalendarEventByIdUseCase,
 ) {
 
-    private val koogSerializer = KotlinxSerializer(json)
+    private val koogSerializer = KotlinxSerializer(Json(json) {
+        decodeEnumsCaseInsensitive = true
+    })
 
     @OptIn(ExperimentalUuidApi::class)
     suspend fun executeToolCall(
@@ -77,6 +83,10 @@ class AiToolExecutor(
         toolResult: Any?
     ): ToolCallResultObject? = runCatching {
         when (toolName) {
+            VISUALIZE_TOOL_NAME -> {
+                val result = json.decodeFromString<VisualizeResult>(resultJson)
+                ToolCallResultObject.Visualization(VisualizationCodec.decode(result.definition))
+            }
             SEARCH_NOTES_TOOL ->  {
                 val searchResult = json.decodeFromString<SearchNotesResult>(resultJson)
                 if (searchResult.notes.size == 1) {
@@ -172,20 +182,20 @@ class AiToolExecutor(
         }
     }.getOrNull()
 
-    fun extractThoughtSignatures(messageParts: List<MessagePart.ResponsePart>): Map<MessagePart.Tool.Call, String?> {
-        val signatures = HashMap<MessagePart.Tool.Call, String?>()
-        var lastSignature: String? = null
+    fun extractToolReasoning(messageParts: List<MessagePart.ResponsePart>): Map<MessagePart.Tool.Call, MessagePart.Reasoning?> {
+        val reasoning = HashMap<MessagePart.Tool.Call, MessagePart.Reasoning?>()
+        var lastReasoning: MessagePart.Reasoning? = null
         for (part in messageParts) {
             when (part) {
-                is MessagePart.Reasoning -> lastSignature = part.encrypted
+                is MessagePart.Reasoning -> lastReasoning = part
                 is MessagePart.Tool.Call -> {
-                    signatures[part] = lastSignature
-                    lastSignature = null
+                    reasoning[part] = lastReasoning
+                    lastReasoning = null
                 }
                 else -> Unit
             }
         }
-        return signatures
+        return reasoning
     }
 
 }

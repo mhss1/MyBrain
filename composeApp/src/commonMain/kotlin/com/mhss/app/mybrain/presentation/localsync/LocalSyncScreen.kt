@@ -53,7 +53,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavHostController
 import com.mhss.app.mybrain.presentation.localsync.components.CustomIpDialog
 import com.mhss.app.mybrain.presentation.localsync.components.DeleteDeviceDialog
 import com.mhss.app.mybrain.presentation.localsync.components.DeviceItemCard
@@ -78,6 +77,7 @@ import com.mhss.app.ui.ic_small_arrow_down
 import com.mhss.app.ui.local_ip_label
 import com.mhss.app.ui.local_sync
 import com.mhss.app.ui.local_sync_description
+import com.mhss.app.ui.navigation.Navigator
 import com.mhss.app.ui.navigation.Screen
 import com.mhss.app.ui.no_devices_paired
 import com.mhss.app.ui.pairing_link_copied
@@ -106,7 +106,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LocalSyncScreen(
-    navController: NavHostController,
+    navigator: Navigator,
     pairArgs: Screen.LocalSyncScreen = Screen.LocalSyncScreen(),
     viewModel: LocalSyncViewModel = koinViewModel()
 ) {
@@ -173,7 +173,7 @@ fun LocalSyncScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = { navController.navigateUp() }) {
+                    IconButton(onClick = { navigator.goBack() }) {
                         Icon(
                             painter = painterResource(Res.drawable.ic_small_arrow_down),
                             contentDescription = stringResource(Res.string.back),

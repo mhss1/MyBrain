@@ -15,10 +15,14 @@ kotlin {
     sourceSets {
         commonMain {
             dependencies {
+                implementation(projects.core.datetime)
+                implementation(projects.core.visualization)
                 implementation(projects.core.preferences)
                 implementation(projects.notes.domain)
                 implementation(projects.tasks.domain)
                 implementation(projects.calendar.domain)
+                implementation(projects.diary.domain)
+                implementation(projects.bookmarks.domain)
 
                 api(libs.androidx.paging.common)
                 implementation(libs.kotlinx.coroutines.core)

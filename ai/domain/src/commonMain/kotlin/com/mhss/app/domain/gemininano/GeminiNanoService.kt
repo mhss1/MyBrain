@@ -1,6 +1,5 @@
 package com.mhss.app.domain.gemininano
 
-import com.mhss.app.domain.model.AiMessage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -15,7 +14,7 @@ fun String.toGeminiNanoMode(): GeminiNanoMode {
 
 sealed interface GeminiNanoStatus {
     data object Checking : GeminiNanoStatus
-    data object Ready : GeminiNanoStatus
+    data class Ready(val modelName: String? = null, val supportsTools: Boolean = false) : GeminiNanoStatus
     data class Downloadable(val progress: Float = 0f, val isDownloading: Boolean = false) : GeminiNanoStatus
     data class Unsupported(val reason: String? = null) : GeminiNanoStatus
     data class Error(val message: String) : GeminiNanoStatus
@@ -28,13 +27,9 @@ interface GeminiNanoService {
 
     suspend fun refreshStatus(mode: GeminiNanoMode)
 
-    fun download(mode: GeminiNanoMode)
+    suspend fun supportsTools(mode: GeminiNanoMode): Boolean
 
-    suspend fun sendMessage(
-        messages: List<AiMessage>,
-        systemMessage: String,
-        mode: GeminiNanoMode
-    ): String
+    fun download(mode: GeminiNanoMode)
 
     fun sendPrompt(
         prompt: String,

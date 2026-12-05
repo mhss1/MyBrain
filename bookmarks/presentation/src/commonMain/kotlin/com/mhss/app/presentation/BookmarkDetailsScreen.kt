@@ -2,20 +2,28 @@ package com.mhss.app.presentation
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,13 +34,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
-import androidx.navigation.NavHostController
 import com.mhss.app.domain.model.Bookmark
 import com.mhss.app.ui.Res
+import com.mhss.app.ui.bookmark_description_hint
 import com.mhss.app.ui.cancel
-import com.mhss.app.ui.components.common.MyBrainAppBar
+import com.mhss.app.ui.components.common.DetailAppBar
+import com.mhss.app.ui.components.common.EditorTextField
 import com.mhss.app.ui.delete_bookmark
 import com.mhss.app.ui.delete_bookmark_confirmation_message
 import com.mhss.app.ui.delete_bookmark_confirmation_title
@@ -40,6 +51,7 @@ import com.mhss.app.ui.description
 import com.mhss.app.ui.ic_delete
 import com.mhss.app.ui.ic_open_link
 import com.mhss.app.ui.invalid_url
+import com.mhss.app.ui.navigation.Navigator
 import com.mhss.app.ui.open_link
 import com.mhss.app.ui.snackbar.LocalisedSnackbarHost
 import com.mhss.app.ui.snackbar.showSnackbar
@@ -56,7 +68,7 @@ import kotlin.uuid.Uuid
 @OptIn(ExperimentalUuidApi::class)
 @Composable
 fun BookmarkDetailsScreen(
-    navController: NavHostController,
+    navigator: Navigator,
     bookmarkId: String?,
     viewModel: BookmarkDetailsViewModel = koinViewModel(parameters = { parametersOf(bookmarkId.orEmpty()) }),
 ) {
@@ -80,7 +92,7 @@ fun BookmarkDetailsScreen(
     LaunchedEffect(state.navigateUp) {
         if (state.navigateUp) {
             openDialog = false
-            navController.navigateUp()
+            navigator.goBack()
         }
     }
     LifecycleStartEffect(Unit) {
@@ -100,8 +112,8 @@ fun BookmarkDetailsScreen(
     Scaffold(
         snackbarHost = { LocalisedSnackbarHost(snackbarHostState) },
         topBar = {
-            MyBrainAppBar(
-                title = "",
+            DetailAppBar(
+                onNavigateBack = { navigator.goBack() },
                 actions = {
                     if (state.bookmark != null) IconButton(onClick = { openDialog = true }) {
                         Icon(
@@ -129,32 +141,57 @@ fun BookmarkDetailsScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .padding(12.dp)
                 .padding(paddingValues)
+                .consumeWindowInsets(paddingValues)
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp)
+                .padding(top = 10.dp, bottom = 32.dp)
         ) {
-            OutlinedTextField(
-                value = url,
-                onValueChange = { url = it },
-                label = { Text(text = stringResource(Res.string.url)) },
-                shape = RoundedCornerShape(15.dp),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
+            EditorTextField(
                 value = title,
                 onValueChange = { title = it },
-                label = { Text(text = stringResource(Res.string.title)) },
-                shape = RoundedCornerShape(15.dp),
-                modifier = Modifier.fillMaxWidth(),
+                placeholder = stringResource(Res.string.title),
+                textStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
             )
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                value = description,
-                onValueChange = { description = it },
-                label = { Text(text = stringResource(Res.string.description)) },
-                shape = RoundedCornerShape(15.dp),
-                modifier = Modifier.fillMaxWidth(),
+            Spacer(Modifier.height(12.dp))
+            TextField(
+                value = url,
+                onValueChange = { url = it },
+                label = { Text(stringResource(Res.string.url)) },
+                leadingIcon = {
+                    Icon(painterResource(Res.drawable.ic_open_link), null, Modifier.size(20.dp))
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                shape = MaterialTheme.shapes.large,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent
+                ),
+                modifier = Modifier.fillMaxWidth()
             )
+            Spacer(Modifier.height(24.dp))
+            Surface(
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceContainerLow
+            ) {
+                Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                    Text(
+                        text = stringResource(Res.string.description),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    EditorTextField(
+                        value = description,
+                        onValueChange = { description = it },
+                        placeholder = stringResource(Res.string.bookmark_description_hint),
+                        minLines = 6
+                    )
+                }
+            }
         }
         if (openDialog)
             AlertDialog(

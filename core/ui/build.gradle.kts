@@ -29,11 +29,13 @@ kotlin {
                 implementation(projects.notes.domain)
                 implementation(projects.settings.domain)
                 implementation(projects.core.datetime)
+                implementation(projects.core.visualization)
                 implementation(projects.core.preferences)
 
                 implementation(project.dependencies.platform(libs.koin.bom))
 
                 implementation(libs.bundles.compose)
+                api(libs.androidx.navigation3.runtime)
                 api(libs.androidx.paging.compose)
 
                 implementation(libs.kotlinx.serialization.json)

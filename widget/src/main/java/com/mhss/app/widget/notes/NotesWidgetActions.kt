@@ -12,7 +12,7 @@ class AddNoteAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val intent = Intent(
             Intent.ACTION_VIEW,
-            "${Constants.NOTE_DETAILS_URI}/null".toUri()
+            Constants.NOTE_DETAILS_URI.toUri()
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
     }

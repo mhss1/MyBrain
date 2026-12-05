@@ -34,6 +34,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -43,6 +44,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.koin.core.annotation.KoinViewModel
 import org.koin.core.annotation.Named
 import org.koin.core.annotation.Provided
@@ -212,8 +214,8 @@ class NoteDetailsViewModel(
         saveMutex.withLock { saveNote() }
     }
 
-    private suspend fun saveNote() {
-        if (noteUiState.value.navigateUp) return
+    private suspend fun saveNote() = withContext(NonCancellable) {
+        if (noteUiState.value.navigateUp) return@withContext
 
         val folderId = noteUiState.value.folder?.id
         val pinned = noteUiState.value.pinned
@@ -231,11 +233,7 @@ class NoteDetailsViewModel(
                 val noteId = upsertNote(note, null)
                 _noteUiState.update {
                     it.copy(
-                        note = note.copy(
-                            id = noteId,
-                            title = title,
-                            content = content
-                        )
+                        note = note.copy(id = noteId)
                     )
                 }
             }

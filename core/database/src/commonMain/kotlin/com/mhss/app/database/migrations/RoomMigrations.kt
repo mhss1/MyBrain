@@ -4,6 +4,7 @@ package com.mhss.app.database.migrations
 import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
+import com.mhss.app.database.helpers.insertDefaultDashboardWidgets
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -324,6 +325,13 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
         connection.execSQL("CREATE INDEX IF NOT EXISTS `index_bookmarks_updated_date` ON `bookmarks` (`updated_date` ASC)")
 
         connection.execSQL("ALTER TABLE paired_devices ADD COLUMN last_acknowledged_local_seq INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `dashboard_widgets` (`id` TEXT NOT NULL, `kind` INTEGER NOT NULL, `position` INTEGER NOT NULL, `visible` INTEGER NOT NULL, `size` TEXT NOT NULL, `definition` TEXT, PRIMARY KEY(`id`))")
+        insertDefaultDashboardWidgets(connection)
     }
 }
 

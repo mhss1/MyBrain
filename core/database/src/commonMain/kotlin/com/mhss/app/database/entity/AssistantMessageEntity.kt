@@ -35,7 +35,8 @@ data class AssistantMessageMetadata(
     @SerialName("attachmentsText") val attachmentsText: String? = null,
     @SerialName("toolCall") val toolCall: ToolCallMetadata? = null,
     @SerialName("attachments") val attachments: List<AssistantAttachmentDto>? = null,
-    @SerialName("toolPreviews") val toolPreviews: List<ToolPreview>? = null
+    @SerialName("toolPreviews") val toolPreviews: List<ToolPreview>? = null,
+    @SerialName("visualization") val visualization: String? = null
 )
 
 @Serializable
@@ -61,7 +62,11 @@ data class ToolCallMetadata(
     @SerialName("rawContent") val rawContent: String = "",
     @SerialName("resultRawContent") val resultRawContent: String = "",
     @SerialName("isFailed") val isFailed: Boolean = false,
-    @SerialName("thoughtSignature") val thoughtSignature: String? = null
+    @SerialName("thoughtSignature") val thoughtSignature: String? = null,
+    @SerialName("thoughtContent") val thoughtContent: List<String> = emptyList(),
+    @SerialName("thoughtId") val thoughtId: String? = null,
+    @SerialName("thoughtProvider") val thoughtProvider: Int? = null,
+    @SerialName("batchId") val batchId: String? = null
 )
 
 @Serializable

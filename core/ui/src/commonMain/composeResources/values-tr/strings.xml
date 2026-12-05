@@ -107,7 +107,7 @@
     <string name="diary_chart">Günlük grafiği</string>
     <string name="mood_during_month">Son aydaki ruh haliniz</string>
     <string name="mood_during_year">Son yıldaki ruh haliniz</string>
-    <string name="percent">%1$d%%</string>
+    <string name="percent">%1$d%</string>
     <string name="mood_flow">Ruh hali akışı</string>
     <string name="mood_summary">Ruh hali özeti</string>
     <string name="your_mood_was">"Genel ruh haliniz: "</string>

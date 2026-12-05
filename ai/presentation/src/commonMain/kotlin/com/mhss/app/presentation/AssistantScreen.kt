@@ -27,8 +27,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
@@ -44,7 +42,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -53,18 +50,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.rememberNavController
 import com.mhss.app.domain.model.AiMessage
 import com.mhss.app.domain.model.AiMessageAttachment
 import com.mhss.app.domain.model.AssistantThread
 import com.mhss.app.presentation.components.AssistantChatBar
+import com.mhss.app.presentation.components.AssistantHistoryLayout
 import com.mhss.app.presentation.components.AttachNoteSheet
 import com.mhss.app.presentation.components.AttachTaskSheet
 import com.mhss.app.presentation.components.AttachmentDropDownMenu
 import com.mhss.app.presentation.components.AttachmentMenuItem
 import com.mhss.app.presentation.components.ChatHistoryPanel
 import com.mhss.app.presentation.components.MessageCard
+import com.mhss.app.presentation.visualization.navigateVisualization
 import com.mhss.app.ui.Res
 import com.mhss.app.ui.ai_not_enabled
 import com.mhss.app.ui.assistant
@@ -73,7 +70,9 @@ import com.mhss.app.ui.components.common.LeftToRight
 import com.mhss.app.ui.components.common.MyBrainAppBar
 import com.mhss.app.ui.ic_history
 import com.mhss.app.ui.ic_new_chat
+import com.mhss.app.ui.navigation.Navigator
 import com.mhss.app.ui.navigation.Screen
+import com.mhss.app.ui.navigation.rememberNavigator
 import com.mhss.app.ui.new_chat
 import com.mhss.app.ui.preview.BasePreview
 import com.mhss.app.util.clipboard.copyText
@@ -92,13 +91,12 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun AssistantScreen(
-    navController: NavHostController,
+    navigator: Navigator,
     viewModel: AssistantViewModel = koinViewModel(),
 ) {
     val messages by viewModel.messages.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val threads = viewModel.threads.collectAsLazyPagingItems()
-    val currentThreadId by viewModel.currentThreadId.collectAsStateWithLifecycle()
 
     AssistantScreenContent(
         uiState = uiState,
@@ -106,9 +104,9 @@ fun AssistantScreen(
         taskSearchResults = viewModel.taskSearchResults,
         messages = messages,
         threads = threads,
-        currentThreadId = currentThreadId,
+        currentThreadId = uiState.currentThreadId,
         onEvent = viewModel::onEvent,
-        navController = navController
+        navigator = navigator
     )
 }
 
@@ -122,7 +120,7 @@ fun AssistantScreenContent(
     threads: LazyPagingItems<AssistantThread>,
     currentThreadId: String?,
     onEvent: (AssistantEvent) -> Unit,
-    navController: NavHostController,
+    navigator: Navigator,
 ) {
     val loading = uiState.loading
     val error = uiState.error
@@ -159,26 +157,28 @@ fun AssistantScreenContent(
         }
     }
 
-    ModalNavigationDrawer(
+    AssistantHistoryLayout(
         drawerState = historyPanelState,
-        drawerContent = {
-            ModalDrawerSheet {
-                ChatHistoryPanel(
-                    threads = threads,
-                    currentThreadId = currentThreadId,
-                    onDismiss = { scope.launch { historyPanelState.close() } },
-                    onThreadSelected = { onEvent(AssistantEvent.LoadThread(it)) },
-                    onDeleteThread = { onEvent(AssistantEvent.DeleteThread(it)) },
-                    onDeleteAllThreads = { onEvent(AssistantEvent.DeleteAllThreads) }
-                )
-            }
-        },
-        modifier = Modifier.fillMaxSize().clipToBounds()
-    ) {
+        history = { showHistorySidebar ->
+            ChatHistoryPanel(
+                threads = threads,
+                currentThreadId = currentThreadId,
+                runningThreadIds = uiState.runningThreadIds,
+                onDismiss = {
+                    if (historyPanelState.isOpen) scope.launch { historyPanelState.close() }
+                },
+                onThreadSelected = { onEvent(AssistantEvent.LoadThread(it)) },
+                onDeleteThread = { onEvent(AssistantEvent.DeleteThread(it)) },
+                onDeleteAllThreads = { onEvent(AssistantEvent.DeleteAllThreads) },
+                onNavigateBack = if (showHistorySidebar) navigator::goBack else null
+            )
+        }
+    ) { showHistorySidebar ->
         Scaffold(
             topBar = {
                 MyBrainAppBar(
                     title = stringResource(Res.string.assistant),
+                    onNavigateBack = if (showHistorySidebar) null else navigator::goBack,
                     actions = {
                         if (currentThreadId != null) {
                             IconButton(onClick = { onEvent(AssistantEvent.NewChat) }) {
@@ -188,11 +188,13 @@ fun AssistantScreenContent(
                                 )
                             }
                         }
-                        IconButton(onClick = { scope.launch { historyPanelState.open() } }) {
-                            Icon(
-                                painter = painterResource(Res.drawable.ic_history),
-                                contentDescription = stringResource(Res.string.chat_history)
-                            )
+                        if (!showHistorySidebar) {
+                            IconButton(onClick = { scope.launch { historyPanelState.open() } }) {
+                                Icon(
+                                    painter = painterResource(Res.drawable.ic_history),
+                                    contentDescription = stringResource(Res.string.chat_history)
+                                )
+                            }
                         }
                     }
                 )
@@ -318,19 +320,20 @@ fun AssistantScreenContent(
                             items(messages, key = { it.uuid }) { message ->
                                 MessageCard(
                                     message = message,
+                                    onVisualInteraction = navigator::navigateVisualization,
                                     onCopy = { content ->
                                         scope.launch {
                                             clipboardManager.copyText("message", content)
                                         }
                                     },
                                     onNoteClick = { note ->
-                                        navController.navigate(Screen.NoteDetailsScreen(noteId = note.id, folderId = note.folderId))
+                                        navigator.navigate(Screen.NoteDetailsScreen(noteId = note.id, folderId = note.folderId))
                                     },
                                     onTaskClick = { task ->
-                                        navController.navigate(Screen.TaskDetailScreen(taskId = task.id))
+                                        navigator.navigate(Screen.TaskDetailScreen(taskId = task.id))
                                     },
                                     onEventClick = { event ->
-                                        navController.navigate(
+                                        navigator.navigate(
                                             Screen.CalendarEventDetailsScreen(
                                                 event.id
                                             )
@@ -412,7 +415,7 @@ private fun AssistantScreenContentPreviewInner() {
         ))) }.collectAsLazyPagingItems(),
         currentThreadId = "1",
         onEvent = {},
-        navController = rememberNavController()
+        navigator = rememberNavigator()
     )
 }
 

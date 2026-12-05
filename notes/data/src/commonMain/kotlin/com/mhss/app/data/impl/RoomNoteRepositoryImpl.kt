@@ -93,6 +93,11 @@ class RoomNoteRepositoryImpl(
             .flowOn(ioDispatcher)
     }
 
+    override fun getRecentNotes(limit: Int): Flow<List<Note>> =
+        noteDao.getRecentNotes(limit)
+            .map { notes -> notes.map { it.toNote() } }
+            .flowOn(ioDispatcher)
+
     override suspend fun getAllFullNotes(): List<Note> {
         return withContext(ioDispatcher) {
             noteDao.getAllFullNotes().map { it.toNote() }

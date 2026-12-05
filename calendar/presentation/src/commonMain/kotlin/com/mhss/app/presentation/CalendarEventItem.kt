@@ -24,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -41,12 +43,18 @@ import org.jetbrains.compose.resources.stringResource
 fun LazyItemScope.CalendarEventItem(
     event: CalendarEvent,
     modifier: Modifier = Modifier,
+    selected: Boolean = false,
     onClick: (CalendarEvent) -> Unit
 ) {
     Card(
         modifier = modifier
-            .animateItem(),
+            .animateItem()
+            .semantics { this.selected = selected },
         shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer
+            else MaterialTheme.colorScheme.surfaceContainerHighest
+        ),
         elevation = CardDefaults.elevatedCardElevation(4.dp)
     ) {
         Row(

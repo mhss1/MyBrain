@@ -15,18 +15,16 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -46,7 +44,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.mhss.app.preferences.domain.model.SortOrder
@@ -55,19 +52,19 @@ import com.mhss.app.ui.Res
 import com.mhss.app.ui.add_task
 import com.mhss.app.ui.components.PagingLoadState
 import com.mhss.app.ui.components.PagingPlaceholder
+import com.mhss.app.ui.components.common.CollectionSearchBar
 import com.mhss.app.ui.components.common.LiquidFloatingActionButton
 import com.mhss.app.ui.components.common.MyBrainAppBar
 import com.mhss.app.ui.components.isEmpty
 import com.mhss.app.ui.components.tasks.TaskCard
 import com.mhss.app.ui.grant_permission
 import com.mhss.app.ui.ic_add
-import com.mhss.app.ui.ic_search
-import com.mhss.app.ui.ic_settings_sliders
+import com.mhss.app.ui.navigation.Navigator
 import com.mhss.app.ui.navigation.Screen
 import com.mhss.app.ui.no_alarm_permission
 import com.mhss.app.ui.no_tasks_message
 import com.mhss.app.ui.order_by
-import com.mhss.app.ui.search
+import com.mhss.app.ui.search_tasks
 import com.mhss.app.ui.show_completed_tasks
 import com.mhss.app.ui.snackbar.LocalisedSnackbarHost
 import com.mhss.app.ui.snackbar.showSnackbar
@@ -76,8 +73,6 @@ import com.mhss.app.ui.tasks_img
 import com.mhss.app.ui.titleRes
 import com.mhss.app.util.permissions.Permission
 import com.mhss.app.util.permissions.rememberPermissionState
-import io.github.fletchmckee.liquid.LiquidState
-import io.github.fletchmckee.liquid.liquefiable
 import io.github.fletchmckee.liquid.rememberLiquidState
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -87,10 +82,12 @@ import org.jetbrains.compose.resources.stringResource as cmpStringResource
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TasksScreen(
-    navController: NavHostController,
+    navigator: Navigator,
     addTask: Boolean = false,
+    selectedTaskId: String? = null,
     viewModel: TasksViewModel = koinViewModel()
 ) {
+    val tasksScreen = Screen.TasksScreen(addTask)
     val tasks = viewModel.tasks.collectAsLazyPagingItems()
     var orderSettingsVisible by remember { mutableStateOf(false) }
     val uiState = viewModel.tasksUiState
@@ -100,10 +97,14 @@ fun TasksScreen(
     }
     val alarmPermissionState = rememberPermissionState(Permission.SCHEDULE_ALARMS)
     val liquidState = rememberLiquidState()
+    val listState = rememberLazyListState()
     Scaffold(
         snackbarHost = { LocalisedSnackbarHost(snackbarHostState) },
         topBar = {
-            MyBrainAppBar(stringResource(Res.string.tasks))
+            MyBrainAppBar(
+                title = stringResource(Res.string.tasks),
+                onNavigateBack = { navigator.goBackFrom(tasksScreen) }
+            )
         },
         floatingActionButton = {
             AnimatedVisibility(!showAddTaskCard) {
@@ -140,84 +141,73 @@ fun TasksScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            if (tasks.isEmpty) NoTasksMessage(liquidState)
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .liquefiable(liquidState)
-                    .background(
-                        if (tasks.isEmpty) Color.Transparent else MaterialTheme.colorScheme.background
-                    )
-            ) {
+            CollectionSearchBar(
+                label = stringResource(Res.string.search_tasks),
+                filtersVisible = orderSettingsVisible,
+                isScrolling = listState.isScrollInProgress,
+                liquidState = liquidState,
+                onSearchClick = { navigator.navigate(Screen.TaskSearchScreen) },
+                onFiltersClick = { orderSettingsVisible = !orderSettingsVisible },
+                modifier = Modifier.fillMaxSize()
+            ) { barTopPadding ->
+                val listTopPadding = if (orderSettingsVisible) 0.dp else barTopPadding
+                if (tasks.isEmpty) NoTasksMessage()
                 Column(
-                    Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        IconButton(onClick = { orderSettingsVisible = !orderSettingsVisible }) {
-                            Icon(
-                                modifier = Modifier.size(25.dp),
-                                painter = painterResource(Res.drawable.ic_settings_sliders),
-                                contentDescription = stringResource(Res.string.order_by)
-                            )
-                        }
-                        IconButton(onClick = {
-                            navController.navigate(Screen.TaskSearchScreen)
-                        }) {
-                            Icon(
-                                modifier = Modifier.size(25.dp),
-                                painter = painterResource(Res.drawable.ic_search),
-                                contentDescription = stringResource(Res.string.search)
-                            )
-                        }
-                    }
-                    AnimatedVisibility(visible = orderSettingsVisible) {
-                        TasksSettingsSection(
-                            uiState.taskSortOrder,
-                            uiState.showCompletedTasks,
-                            onShowCompletedChange = {
-                                viewModel.onEvent(
-                                    TaskEvent.ShowCompletedTasks(
-                                        it
-                                    )
-                                )
-                            },
-                            onOrderChange = {
-                                viewModel.onEvent(TaskEvent.UpdateOrder(it))
-                            }
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            if (tasks.isEmpty) Color.Transparent else MaterialTheme.colorScheme.background
                         )
-                    }
-                }
-                PagingLoadState(tasks)
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(vertical = 12.dp, horizontal = 4.dp)
                 ) {
-                    items(tasks.itemCount, key = tasks.itemKey { it.id }) { index ->
-                        tasks[index]?.let { task ->
-                            TaskCard(
-                                task = task,
-                                onComplete = {
-                                    viewModel.onEvent(
-                                        TaskEvent.CompleteTask(
-                                            task,
-                                            !task.isCompleted
-                                        )
-                                    )
+                    AnimatedVisibility(visible = orderSettingsVisible) {
+                        Box(Modifier.padding(top = barTopPadding)) {
+                            TasksSettingsSection(
+                                uiState.taskSortOrder,
+                                uiState.showCompletedTasks,
+                                onShowCompletedChange = {
+                                    viewModel.onEvent(TaskEvent.ShowCompletedTasks(it))
                                 },
-                                onClick = {
-                                    showAddTaskCard = false
-                                    navController.navigate(
-                                        Screen.TaskDetailScreen(
-                                            taskId = task.id
-                                        )
-                                    )
-                                },
+                                onOrderChange = {
+                                    viewModel.onEvent(TaskEvent.UpdateOrder(it))
+                                }
                             )
-                        } ?: PagingPlaceholder(Modifier.padding(horizontal = 8.dp))
+                        }
+                    }
+                    Box(
+                        Modifier.padding(top = if (tasks.itemCount == 0 && !tasks.isEmpty && !orderSettingsVisible) barTopPadding else 0.dp)
+                    ) {
+                        PagingLoadState(tasks)
+                    }
+                    LazyColumn(
+                        state = listState,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(
+                            top = listTopPadding + 8.dp,
+                            bottom = 12.dp,
+                            start = 4.dp,
+                            end = 4.dp
+                        )
+                    ) {
+                        items(tasks.itemCount, key = tasks.itemKey { it.id }) { index ->
+                            tasks[index]?.let { task ->
+                                TaskCard(
+                                    task = task,
+                                    selected = task.id == selectedTaskId,
+                                    onComplete = {
+                                        viewModel.onEvent(
+                                            TaskEvent.CompleteTask(
+                                                task,
+                                                !task.isCompleted
+                                            )
+                                        )
+                                    },
+                                    onClick = {
+                                        showAddTaskCard = false
+                                        navigator.navigateFromList(tasksScreen, Screen.TaskDetailScreen(taskId = task.id))
+                                    },
+                                )
+                            } ?: PagingPlaceholder(Modifier.padding(horizontal = 8.dp))
+                        }
                     }
                 }
             }
@@ -242,11 +232,10 @@ fun TasksScreen(
 }
 
 @Composable
-fun NoTasksMessage(liquidState: LiquidState) {
+fun NoTasksMessage() {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .liquefiable(liquidState)
             .background(MaterialTheme.colorScheme.background),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center

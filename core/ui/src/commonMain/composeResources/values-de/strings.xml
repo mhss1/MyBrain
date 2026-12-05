@@ -107,7 +107,7 @@
     <string name="diary_chart">Tagebuch Diagramm</string>
     <string name="mood_during_month">Deine Stimmung in diesem Monat</string>
     <string name="mood_during_year">Deine Stimmung in diesem Jahr</string>
-    <string name="percent">%1$d%%</string>
+    <string name="percent">%1$d%</string>
     <string name="mood_flow">Stimmungs Tendenz</string>
     <string name="mood_summary">Stimmung</string>
     <string name="your_mood_was">"Deine Stimmung war "</string>

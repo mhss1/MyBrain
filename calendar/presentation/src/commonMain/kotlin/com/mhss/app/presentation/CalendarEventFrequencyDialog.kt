@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,11 +67,13 @@ fun FrequencyDialog(
     onClose: () -> Unit,
 ) {
     val frequencies = remember { CalendarEventFrequency.entries }
-    var frequency by remember(open, selectedFrequency) { mutableStateOf(selectedFrequency) }
-    var intervalText by remember(open, selectedInterval) {
+    var frequency by rememberSaveable(open, selectedFrequency) { mutableStateOf(selectedFrequency) }
+    var intervalText by rememberSaveable(open, selectedInterval) {
         mutableStateOf(selectedInterval.coerceAtLeast(1).toString())
     }
-    var weekDays by remember(open, selectedWeekDays) { mutableStateOf(selectedWeekDays) }
+    var weekDays by rememberSaveable(open, selectedWeekDays, stateSaver = dayOfWeekSetSaver) {
+        mutableStateOf(selectedWeekDays)
+    }
     val intervalValue = intervalText.toIntOrNull()?.coerceAtLeast(1) ?: 1
     if (open) {
         AlertDialog(

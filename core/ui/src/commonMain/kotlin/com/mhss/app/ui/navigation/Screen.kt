@@ -1,9 +1,11 @@
 package com.mhss.app.ui.navigation
 
+import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
+import kotlin.uuid.Uuid
 
 @Serializable
-sealed class Screen {
+sealed class Screen : NavKey {
     @Serializable
     data object Main : Screen()
 
@@ -35,7 +37,8 @@ sealed class Screen {
     @Serializable
     data class NoteDetailsScreen(
         val noteId: String? = null,
-        val folderId: String? = null
+        val folderId: String? = null,
+        val newNoteKey: String? = if (noteId == null) Uuid.random().toString() else null
     ): Screen()
 
     @Serializable
@@ -47,6 +50,7 @@ sealed class Screen {
     @Serializable
     data class DiaryDetailScreen(
         val entryId: String? = null,
+        val newEntryKey: String? = if (entryId == null) Uuid.random().toString() else null
     ): Screen()
 
     @Serializable
@@ -71,7 +75,8 @@ sealed class Screen {
     @Serializable
     data class CalendarEventDetailsScreen(
         val eventId: Long? = null,
-        val initialStartMillis: Long? = null
+        val initialStartMillis: Long? = null,
+        val newEventKey: String? = if (eventId == null) Uuid.random().toString() else null
     ) : Screen()
     @Serializable
     data class NoteFolderDetailsScreen(

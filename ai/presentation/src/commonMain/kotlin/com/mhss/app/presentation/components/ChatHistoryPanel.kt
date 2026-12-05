@@ -23,6 +23,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +43,7 @@ import com.mhss.app.domain.model.AssistantThread
 import com.mhss.app.ui.Res
 import com.mhss.app.ui.cancel
 import com.mhss.app.ui.chat_history
+import com.mhss.app.ui.components.common.BackButton
 import com.mhss.app.ui.delete
 import com.mhss.app.ui.delete_all
 import com.mhss.app.ui.delete_all_history_title
@@ -59,10 +61,12 @@ import org.jetbrains.compose.resources.stringResource
 fun ChatHistoryPanel(
     threads: LazyPagingItems<AssistantThread>,
     currentThreadId: String?,
+    runningThreadIds: Set<String>,
     onDismiss: () -> Unit,
     onThreadSelected: (String) -> Unit,
     onDeleteThread: (String) -> Unit,
     onDeleteAllThreads: () -> Unit,
+    onNavigateBack: (() -> Unit)? = null,
 ) {
     var threadToDelete by remember { mutableStateOf<AssistantThread?>(null) }
     var showDeleteAllDialog by remember { mutableStateOf(false) }
@@ -78,6 +82,7 @@ fun ChatHistoryPanel(
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (onNavigateBack != null) BackButton(onNavigateBack)
             Text(
                 text = stringResource(Res.string.chat_history),
                 style = MaterialTheme.typography.titleMedium,
@@ -163,6 +168,12 @@ fun ChatHistoryPanel(
                                         text = dateStr,
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                if (thread.id in runningThreadIds) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.padding(horizontal = 8.dp).size(18.dp),
+                                        strokeWidth = 2.dp
                                     )
                                 }
                                 Spacer(Modifier.width(4.dp))

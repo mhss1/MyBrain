@@ -30,49 +30,52 @@ fun DayEventsList(
     modifier: Modifier = Modifier,
     state: LazyListState,
     selectedDate: CalendarDay,
+    selectedEventId: Long? = null,
+    header: @Composable () -> Unit,
     onEventClick: (CalendarEvent) -> Unit
 ) {
-    AnimatedContent(
-        targetState = selectedDate,
-        contentKey = { it.date.dayOfYear },
-        transitionSpec = {
-            if (targetState.date.dayOfYear < initialState.date.dayOfYear) {
-                slideInHorizontally { -it } + fadeIn() togetherWith slideOutHorizontally { it } + fadeOut()
-            } else {
-                slideInHorizontally { it } + fadeIn() togetherWith slideOutHorizontally { -it } + fadeOut()
-            }
-        },
-    ) { selectedDate ->
-        LazyColumn(
-            modifier = modifier,
-            state = state,
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item {
+    LazyColumn(
+        modifier = modifier,
+        state = state,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item { header() }
+        item {
+            AnimatedContent(
+                targetState = selectedDate.date,
+                transitionSpec = {
+                    if (targetState < initialState) {
+                        slideInHorizontally { -it } + fadeIn() togetherWith slideOutHorizontally { it } + fadeOut()
+                    } else {
+                        slideInHorizontally { it } + fadeIn() togetherWith slideOutHorizontally { -it } + fadeOut()
+                    }
+                }
+            ) { date ->
                 Text(
-                    text = LocalDateTimeFormatter.current.formatEventsDayName(selectedDate.date),
+                    text = LocalDateTimeFormatter.current.formatEventsDayName(date),
                     style = MaterialTheme.typography.headlineSmall
                 )
             }
-            if (selectedDate.events.isEmpty()) {
-                item {
-                    Text(
-                        text = stringResource(Res.string.no_events),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            } else {
-                items(
-                    items = selectedDate.events,
-                    key = { it.id }
-                ) { event ->
-                    CalendarEventItem(
-                        event = event,
-                        onClick = onEventClick
-                    )
-                }
+        }
+        if (selectedDate.events.isEmpty()) {
+            item {
+                Text(
+                    text = stringResource(Res.string.no_events),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
+            items(
+                items = selectedDate.events,
+                key = { it.id }
+            ) { event ->
+                CalendarEventItem(
+                    event = event,
+                    selected = event.id == selectedEventId,
+                    onClick = onEventClick
+                )
             }
         }
     }

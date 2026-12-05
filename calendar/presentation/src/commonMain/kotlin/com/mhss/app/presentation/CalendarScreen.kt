@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,7 +45,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavHostController
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
@@ -73,6 +73,7 @@ import com.mhss.app.ui.ic_list_view
 import com.mhss.app.ui.ic_monthly_view
 import com.mhss.app.ui.ic_settings_sliders
 import com.mhss.app.ui.include_calendars
+import com.mhss.app.ui.navigation.Navigator
 import com.mhss.app.ui.navigation.Screen
 import com.mhss.app.ui.no_read_calendar_permission_message
 import com.mhss.app.util.permissions.Permission
@@ -88,14 +89,15 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun CalendarScreen(
-    navController: NavHostController,
+    navigator: Navigator,
+    selectedEventId: Long? = null,
     viewModel: CalendarViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val listEvents = viewModel.listEvents.collectAsLazyPagingItems()
     val listViewState = rememberLazyListState()
     val dayEventsState = rememberLazyListState()
-    var settingsVisible by remember { mutableStateOf(false) }
+    var settingsVisible by rememberSaveable { mutableStateOf(false) }
     val readCalendarPermissionState = rememberPermissionState(
         permission = Permission.READ_CALENDAR
     )
@@ -145,6 +147,7 @@ fun CalendarScreen(
         topBar = {
             MyBrainAppBar(
                 title = stringResource(Res.string.calendar),
+                onNavigateBack = { navigator.goBackFrom(Screen.CalendarScreen) },
                 actions = {
                     if (viewMode == CalendarViewMode.List && months.isNotEmpty()) {
                         MonthDropDownMenu(
@@ -190,7 +193,8 @@ fun CalendarScreen(
                         val createEventStartMillis =
                             if (viewMode == CalendarViewMode.Month) selectedDate.withTimeFrom(now() + HOUR_MILLIS)
                             else null
-                        navController.navigate(
+                        navigator.navigateFromList(
+                            Screen.CalendarScreen,
                             Screen.CalendarEventDetailsScreen(
                                 eventId = null,
                                 initialStartMillis = createEventStartMillis
@@ -243,43 +247,45 @@ fun CalendarScreen(
                         modifier = Modifier.fillMaxSize(),
                         state = listViewState,
                         events = listEvents,
+                        selectedEventId = selectedEventId,
                         onEventClick = { event ->
-                            navController.navigate(
-                                Screen.CalendarEventDetailsScreen(
-                                    event.id
+                            if (event.id != selectedEventId) {
+                                navigator.navigateFromList(
+                                    Screen.CalendarScreen,
+                                    Screen.CalendarEventDetailsScreen(event.id)
                                 )
-                            )
+                            }
                         }
                     )
                 } else {
-                    MonthlyCalendar(
-                        modifier = Modifier
-                            .padding(horizontal = 12.dp),
-                        loadedMonths = loadedMonths,
-                        onLoadMonth = viewModel::loadMonth,
-                        initialMonth = currentMonth,
-                        selectedDate = selectedDate,
-                        today = today,
-                        firstDayOfWeek = state.firstDayOfWeek,
-                        onDaySelected = { date ->
-                            viewModel.onEvent(CalendarViewModelEvent.SelectedDateChanged(date))
-                        },
-                        onMonthChanged = {
-                            viewModel.onEvent(CalendarViewModelEvent.MonthChanged(it))
-                        }
-                    )
-                    Spacer(Modifier.height(16.dp))
                     DayEventsList(
-                        modifier = Modifier
-                            .fillMaxSize(),
+                        modifier = Modifier.fillMaxSize(),
                         state = dayEventsState,
                         selectedDate = selectedDay,
-                        onEventClick = { event ->
-                            navController.navigate(
-                                Screen.CalendarEventDetailsScreen(
-                                    event.id
-                                )
+                        selectedEventId = selectedEventId,
+                        header = {
+                            MonthlyCalendar(
+                                loadedMonths = loadedMonths,
+                                onLoadMonth = viewModel::loadMonth,
+                                initialMonth = currentMonth,
+                                selectedDate = selectedDate,
+                                today = today,
+                                firstDayOfWeek = state.firstDayOfWeek,
+                                onDaySelected = { date ->
+                                    viewModel.onEvent(CalendarViewModelEvent.SelectedDateChanged(date))
+                                },
+                                onMonthChanged = {
+                                    viewModel.onEvent(CalendarViewModelEvent.MonthChanged(it))
+                                }
                             )
+                        },
+                        onEventClick = { event ->
+                            if (event.id != selectedEventId) {
+                                navigator.navigateFromList(
+                                    Screen.CalendarScreen,
+                                    Screen.CalendarEventDetailsScreen(event.id)
+                                )
+                            }
                         }
                     )
                 }
@@ -332,6 +338,7 @@ private fun CalendarListView(
     modifier: Modifier = Modifier,
     state: LazyListState,
     events: LazyPagingItems<CalendarEventsDay>,
+    selectedEventId: Long?,
     onEventClick: (CalendarEvent) -> Unit
 ) {
     val itemKey = events.itemKey { it.formattedDate }
@@ -351,7 +358,11 @@ private fun CalendarListView(
                         style = MaterialTheme.typography.titleMedium
                     )
                     eventDay.events.forEach { event ->
-                        CalendarEventItem(event = event, onClick = onEventClick)
+                        CalendarEventItem(
+                            event = event,
+                            selected = event.id == selectedEventId,
+                            onClick = onEventClick
+                        )
                     }
                 }
             } ?: PagingPlaceholder()
@@ -365,7 +376,7 @@ fun MonthDropDownMenu(
     months: List<CalendarListMonth>,
     onMonthSelected: (CalendarListMonth) -> Unit
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
     Box(Modifier.clickable { expanded = true }) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -432,7 +443,7 @@ fun CalendarSettingsSection(
         )
         HorizontalDivider()
         calendars.keys.forEach { calendar ->
-            var expanded by remember { mutableStateOf(false) }
+            var expanded by rememberSaveable(calendar) { mutableStateOf(false) }
             Box(
                 Modifier
                     .clickable { expanded = true }

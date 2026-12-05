@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
@@ -48,7 +50,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
 import com.mhss.app.datetime.HOUR_MILLIS
 import com.mhss.app.datetime.LocalDateTimeFormatter
 import com.mhss.app.datetime.now
@@ -60,8 +61,9 @@ import com.mhss.app.ui.Res
 import com.mhss.app.ui.add_event
 import com.mhss.app.ui.all_day
 import com.mhss.app.ui.cancel
+import com.mhss.app.ui.components.adaptive.readableContentWidth
 import com.mhss.app.ui.components.common.DateDialog
-import com.mhss.app.ui.components.common.MyBrainAppBar
+import com.mhss.app.ui.components.common.DetailAppBar
 import com.mhss.app.ui.components.common.TimeDialog
 import com.mhss.app.ui.delete_event
 import com.mhss.app.ui.delete_event_confirmation_message
@@ -76,6 +78,7 @@ import com.mhss.app.ui.ic_refresh
 import com.mhss.app.ui.ic_save
 import com.mhss.app.ui.ic_time
 import com.mhss.app.ui.location
+import com.mhss.app.ui.navigation.Navigator
 import com.mhss.app.ui.no_write_calendar_permission_message
 import com.mhss.app.ui.snackbar.LocalisedSnackbarHost
 import com.mhss.app.ui.title
@@ -89,9 +92,11 @@ import org.koin.core.parameter.parametersOf
 
 @Composable
 fun CalendarEventDetailsScreen(
-    navController: NavHostController,
+    navigator: Navigator,
     eventId: Long?,
     initialStartMillis: Long? = null,
+    showBackButton: Boolean = true,
+    onNavigateUp: () -> Unit = navigator::goBack,
     viewModel: CalendarEventDetailsViewModel = koinViewModel(
         parameters = { parametersOf(eventId) }
     )
@@ -100,6 +105,19 @@ fun CalendarEventDetailsScreen(
     val writeCalendarPermissionState = rememberPermissionState(
         Permission.WRITE_CALENDAR
     )
+    if (state.isLoading && writeCalendarPermissionState.isGranted) {
+        Scaffold(
+            snackbarHost = { LocalisedSnackbarHost(state.snackbarHostState) }
+        ) { paddingValues ->
+            Box(
+                modifier = Modifier.fillMaxSize().padding(paddingValues),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+        }
+        return
+    }
     var openDeleteDialog by rememberSaveable { mutableStateOf(false) }
     val event = state.event
     var title by rememberSaveable(event) { mutableStateOf(event?.title ?: "") }
@@ -125,48 +143,30 @@ fun CalendarEventDetailsScreen(
     var weekDays by rememberSaveable(event, stateSaver = dayOfWeekSetSaver) {
         mutableStateOf(event?.weekDays ?: emptySet())
     }
-    var calendar by remember {
-        mutableStateOf(
-            Calendar(
-                id = 1,
-                name = "",
-                color = Color.Black.toArgb(),
-                account = ""
-            )
-        )
+    var selectedCalendarId by rememberSaveable(event) {
+        mutableStateOf(event?.calendarId)
     }
-    LaunchedEffect(state.calendarsList, event, state.defaultCalendarId) {
-        if (event != null) {
-            if (state.calendarsList.isNotEmpty()) {
-                state.calendarsList.firstOrNull { it.id == event.calendarId }?.let {
-                    calendar = it
-                }
-            }
-        } else {
-            if (state.calendarsList.isNotEmpty()) {
-                val preferredCal = state.defaultCalendarId?.let { defId ->
-                    state.calendarsList.firstOrNull { it.id == defId }
-                }
-                calendar = preferredCal ?: state.calendarsList.first()
-            }
-        }
-    }
+    val calendar = state.calendarsList.firstOrNull { it.id == selectedCalendarId }
+        ?: state.calendarsList.firstOrNull { it.id == state.defaultCalendarId }
+        ?: state.calendarsList.firstOrNull()
+        ?: Calendar(id = 1, name = "", color = Color.Black.toArgb(), account = "")
 
     var allDay by rememberSaveable(event) { mutableStateOf(event?.allDay ?: false) }
     var location by rememberSaveable(event) { mutableStateOf(event?.location ?: "") }
     if (writeCalendarPermissionState.isGranted) {
-        LaunchedEffect(state) {
+        LaunchedEffect(state.navigateUp) {
             if (state.navigateUp) {
-                navController.navigateUp()
+                onNavigateUp()
             }
         }
         Scaffold(
             snackbarHost = { LocalisedSnackbarHost(state.snackbarHostState) },
             topBar = {
-                if (event != null) MyBrainAppBar(
-                    title = "",
+                DetailAppBar(
+                    onNavigateBack = navigator::goBack,
+                    showBackButton = showBackButton,
                     actions = {
-                        IconButton(onClick = { openDeleteDialog = true }) {
+                        if (event != null) IconButton(onClick = { openDeleteDialog = true }) {
                             Icon(
                                 painter = painterResource(Res.drawable.ic_delete),
                                 contentDescription = stringResource(Res.string.delete_event)
@@ -216,9 +216,12 @@ fun CalendarEventDetailsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(12.dp)
                     .padding(paddingValues)
+                    .readableContentWidth()
+                    .padding(12.dp)
+                    .imePadding()
                     .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 OutlinedTextField(
                     value = title,
@@ -231,7 +234,7 @@ fun CalendarEventDetailsScreen(
                 CalendarChoiceSection(
                     selectedCalendar = calendar,
                     calendars = state.calendarsList,
-                    onCalendarSelected = { calendar = it }
+                    onCalendarSelected = { selectedCalendarId = it.id }
                 )
                 Spacer(Modifier.height(8.dp))
                 EventTimeSection(
@@ -322,7 +325,7 @@ fun CalendarChoiceSection(
     calendars: List<Calendar>,
     onCalendarSelected: (Calendar) -> Unit
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
     Box(
         Modifier
             .fillMaxWidth()
@@ -364,14 +367,15 @@ fun CalendarChoiceSection(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(8.dp),
-                    text = {
+                    leadingIcon = {
                         Box(
                             Modifier
                                 .size(20.dp)
                                 .clip(CircleShape)
                                 .background(Color(calendar.color))
                         )
-                        Spacer(Modifier.width(8.dp))
+                    },
+                    text = {
                         Column {
                             Text(
                                 text = calendar.name,
@@ -419,16 +423,16 @@ fun EventTimeSection(
     val formattedEndTime by remember(endMillis) {
         derivedStateOf { formatter.formatTime(endMillis) }
     }
-    var showStartDateDialog by remember {
+    var showStartDateDialog by rememberSaveable {
         mutableStateOf(false)
     }
-    var showEndDateDialog by remember {
+    var showEndDateDialog by rememberSaveable {
         mutableStateOf(false)
     }
-    var showStartTimeDialog by remember {
+    var showStartTimeDialog by rememberSaveable {
         mutableStateOf(false)
     }
-    var showEndTimeDialog by remember {
+    var showEndTimeDialog by rememberSaveable {
         mutableStateOf(false)
     }
     Column {
@@ -542,7 +546,7 @@ fun EventTimeSection(
             }
             showEndTimeDialog = false
         }
-        var openDialog by remember { mutableStateOf(false) }
+        var openDialog by rememberSaveable { mutableStateOf(false) }
         Row(
             modifier = Modifier
                 .clickable { openDialog = true }

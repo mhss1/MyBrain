@@ -16,6 +16,7 @@ import com.mhss.app.database.entity.toTaskEntity
 import com.mhss.app.database.helpers.DatabaseTransactionProvider
 import com.mhss.app.database.sync.LocalChangeObserver
 import com.mhss.app.datetime.now
+import com.mhss.app.domain.model.Priority
 import com.mhss.app.domain.model.Task
 import com.mhss.app.domain.model.TaskSummary
 import com.mhss.app.domain.repository.TaskRepository
@@ -24,6 +25,7 @@ import com.mhss.app.preferences.domain.model.SortType
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -99,10 +101,37 @@ class TaskRepositoryImpl(
     override fun getTaskSummary(createdAfter: Long): Flow<TaskSummary> =
         taskDao.getTaskSummary(createdAfter).flowOn(ioDispatcher)
 
+    override fun getIncompleteTasksDueBetween(start: Long, end: Long, limit: Int): Flow<List<Task>> =
+        taskDao.getIncompleteTasksDueBetween(start, end, limit)
+            .map { tasks -> tasks.map { it.toTask() } }
+            .flowOn(ioDispatcher)
+
+    override fun countIncompleteTasksDueBetween(start: Long, end: Long): Flow<Int> =
+        taskDao.countIncompleteTasksDueBetween(start, end).flowOn(ioDispatcher)
+
+    override fun countIncompleteTasksByPriority(): Flow<Map<Priority, Int>> =
+        taskDao.countIncompleteTasksByPriority()
+            .map { counts ->
+                Priority.entries.associateWith { priority ->
+                    counts.firstOrNull { it.priority == priority.value }?.count ?: 0
+                }
+            }
+            .flowOn(ioDispatcher)
+
+    override fun getCompletedTaskDates(since: Long): Flow<List<Long>> =
+        taskDao.getCompletedTaskDates(since).flowOn(ioDispatcher)
+
     override suspend fun getTaskById(id: String): Task? {
         return withContext(ioDispatcher) {
             taskDao.getTask(id)?.toTask()
         }
+    }
+
+    override fun observeTaskById(id: String): Flow<Task?> {
+        return taskDao.observeTask(id)
+            .map { it?.toTask() }
+            .distinctUntilChanged()
+            .flowOn(ioDispatcher)
     }
 
     override suspend fun getTaskByAlarm(alarmId: Int): Task? {

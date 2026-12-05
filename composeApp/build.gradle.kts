@@ -55,12 +55,16 @@ kotlin {
                 implementation(projects.core.alarm)
                 implementation(projects.core.database)
                 implementation(projects.localSync)
+                implementation(projects.core.visualization)
                 implementation(projects.core.preferences)
                 implementation(projects.core.storage)
                 implementation(projects.core.datetime)
 
                 implementation(project.dependencies.platform(libs.compose.bom))
                 implementation(libs.bundles.compose)
+                implementation(libs.jetbrains.navigation3.ui)
+                implementation(libs.jetbrains.material3.adaptive.navigation3)
+                implementation(libs.androidx.lifecycle.viewmodel.navigation3)
                 implementation(libs.androidx.lifecycle.viewmodel)
                 implementation(libs.androidx.lifecycle.viewmodel.ktx)
 
@@ -69,12 +73,12 @@ kotlin {
 
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.kotlinx.coroutines.core)
+                implementation(libs.reorderable)
             }
         }
         androidMain {
             dependencies {
                 implementation(projects.widget)
-                implementation(projects.appfunctions)
 
                 implementation(libs.androidx.appcompat)
                 implementation(libs.androidx.core.ktx)

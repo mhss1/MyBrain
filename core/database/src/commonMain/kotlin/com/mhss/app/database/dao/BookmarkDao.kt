@@ -35,6 +35,9 @@ interface BookmarkDao {
         return observeBookmarks(bookmarkQuery(orderBy, order))
     }
 
+    @Query("SELECT * FROM bookmarks ORDER BY updated_date DESC LIMIT :limit")
+    fun getRecentBookmarks(limit: Int): Flow<List<BookmarkEntity>>
+
     @Query("SELECT * FROM bookmarks")
     suspend fun getAllFullBookmarks(): List<BookmarkEntity>
 

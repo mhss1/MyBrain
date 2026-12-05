@@ -31,6 +31,7 @@ class BaselineProfileGenerator {
     ) { "targetAppId was not passed as an instrumentation argument" }
 
     private val contentDescriptionSelector = By.desc(Pattern.compile(".+"))
+    private val textSelector = By.text(Pattern.compile(".+"))
 
     @Before
     fun grantPermissions() {
@@ -64,7 +65,7 @@ class BaselineProfileGenerator {
 
             BaselineProfileConstants.MAIN_SCREEN_TAGS.forEach { tag ->
                 val card = findSpaceCard(tag)
-                val title = card.readContentDescription(tag)
+                val title = card.readLabel(tag)
                 card.click()
                 check(device.wait(Until.gone(By.res(tag)), BaselineProfileConstants.UI_TIMEOUT_MILLIS)) {
                     "Space card $tag remained visible after navigation"
@@ -86,15 +87,18 @@ class BaselineProfileGenerator {
 
     private fun MacrobenchmarkScope.navigateToTab(tag: String) {
         val tab = awaitObject(By.res(tag))
-        val title = tab.readContentDescription(tag)
+        val title = tab.readLabel(tag)
         tab.click()
         awaitScreenTitle(title)
     }
 
-    private fun UiObject2.readContentDescription(tag: String): String {
+    private fun UiObject2.readLabel(tag: String): String {
         return requireNotNull(
-            contentDescription ?: findObject(contentDescriptionSelector)?.contentDescription
-        ) { "UI element $tag and its children have no content description" }
+            contentDescription
+                ?: findObject(contentDescriptionSelector)?.contentDescription
+                ?: text
+                ?: findObject(textSelector)?.text
+        ) { "UI element $tag and its children have no content description or text" }
     }
 
     private fun MacrobenchmarkScope.awaitScreenTitle(title: String) {

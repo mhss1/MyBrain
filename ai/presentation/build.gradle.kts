@@ -32,6 +32,7 @@ kotlin {
                 implementation(projects.calendar.domain)
                 implementation(projects.core.datetime)
                 implementation(projects.core.ui)
+                implementation(projects.core.visualization)
                 implementation(projects.core.preferences)
 
                 implementation(project.dependencies.platform(libs.koin.bom))

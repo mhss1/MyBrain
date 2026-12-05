@@ -14,6 +14,7 @@ import com.mhss.app.domain.model.Priority
 import com.mhss.app.domain.model.SubTask
 import com.mhss.app.domain.model.Task
 import com.mhss.app.domain.model.ToolCallResultObject
+import com.mhss.app.visualization.VisualizationCodec
 
 fun AiMessage.toAssistantMessageEntity(threadId: String, syncSeq: Long = 0L): AssistantMessageEntity {
         return when (this) {
@@ -57,8 +58,13 @@ fun AiMessage.toAssistantMessageEntity(threadId: String, syncSeq: Long = 0L): As
                             rawContent = rawContent,
                             resultRawContent = resultRawContent,
                             isFailed = isFailed,
-                            thoughtSignature = thoughtSignature
+                            thoughtSignature = thoughtSignature,
+                            thoughtContent = thoughtContent,
+                            thoughtId = thoughtId,
+                            thoughtProvider = thoughtProvider,
+                            batchId = batchId
                         ),
+                        visualization = (resultObject as? ToolCallResultObject.Visualization)?.let { VisualizationCodec.encode(it.visualization) },
                         toolPreviews = resultObject?.toToolPreviews()
                     ),
                     syncSeq = syncSeq
@@ -80,6 +86,7 @@ fun AssistantMessageEntity.toAiMessage(): AiMessage? =
         }
 
         AiMessageType.ASSISTANT.key -> {
+            if (content.isBlank()) return null
             AiMessage.AssistantMessage(
                 uuid = id,
                 content = content,
@@ -98,7 +105,13 @@ fun AssistantMessageEntity.toAiMessage(): AiMessage? =
                 time = createdAt,
                 isFailed = tc.isFailed,
                 thoughtSignature = tc.thoughtSignature,
-                resultObject = metadata?.toolPreviews.orEmpty().toResultObject()
+                thoughtContent = tc.thoughtContent,
+                thoughtId = tc.thoughtId,
+                thoughtProvider = tc.thoughtProvider,
+                batchId = tc.batchId,
+                resultObject = metadata?.visualization?.let { content ->
+                    runCatching { ToolCallResultObject.Visualization(VisualizationCodec.decode(content)) }.getOrNull()
+                } ?: metadata?.toolPreviews.orEmpty().toResultObject()
             )
         }
 
@@ -119,6 +132,7 @@ private fun AssistantAttachmentDto.toDomain(): AiMessageAttachment = when (this)
 }
 
 private fun ToolCallResultObject.toToolPreviews(): List<ToolPreview> = when (this) {
+    is ToolCallResultObject.Visualization -> emptyList()
     is ToolCallResultObject.Notes -> notes.take(MAX_TOOL_PREVIEWS).map {
         ToolPreview.Note(
             id = it.id,

@@ -7,6 +7,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,14 +34,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
@@ -52,6 +53,7 @@ import com.mhss.app.ui.Res
 import com.mhss.app.ui.add_entry
 import com.mhss.app.ui.components.PagingLoadState
 import com.mhss.app.ui.components.PagingPlaceholder
+import com.mhss.app.ui.components.common.CollectionSearchBar
 import com.mhss.app.ui.components.common.LiquidFloatingActionButton
 import com.mhss.app.ui.components.common.MyBrainAppBar
 import com.mhss.app.ui.components.isEmpty
@@ -60,43 +62,44 @@ import com.mhss.app.ui.diary_chart
 import com.mhss.app.ui.diary_img
 import com.mhss.app.ui.ic_add
 import com.mhss.app.ui.ic_chart
-import com.mhss.app.ui.ic_search
-import com.mhss.app.ui.ic_settings_sliders
+import com.mhss.app.ui.navigation.Navigator
 import com.mhss.app.ui.navigation.Screen
 import com.mhss.app.ui.no_entries_message
 import com.mhss.app.ui.order_by
-import com.mhss.app.ui.search
+import com.mhss.app.ui.search_diary
 import com.mhss.app.ui.titleRes
-import io.github.fletchmckee.liquid.liquefiable
 import io.github.fletchmckee.liquid.rememberLiquidState
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.viewmodel.koinViewModel
 import org.jetbrains.compose.resources.stringResource as cmpStringResource
+import org.koin.compose.viewmodel.koinViewModel
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DiaryScreen(
-    navController: NavHostController,
+    navigator: Navigator,
+    selectedEntryId: String? = null,
     viewModel: DiaryViewModel = koinViewModel()
 ) {
     val uiState = viewModel.uiState
     val entries = viewModel.entries.collectAsLazyPagingItems()
     val formatter = LocalDateTimeFormatter.current
-    var orderSettingsVisible by remember { mutableStateOf(false) }
+    var orderSettingsVisible by rememberSaveable { mutableStateOf(false) }
     val liquidState = rememberLiquidState()
+    val listState = rememberLazyListState()
     Scaffold(
         topBar = {
             MyBrainAppBar(
                 title = stringResource(Res.string.diary),
+                onNavigateBack = { navigator.goBackFrom(Screen.DiaryScreen) },
                 actions = {
                     IconButton(onClick = {
-                        navController.navigate(Screen.DiaryChartScreen)
+                        navigator.navigateFromList(Screen.DiaryScreen, Screen.DiaryChartScreen)
                     }) {
                         Icon(
                             painter = painterResource(Res.drawable.ic_chart),
                             contentDescription = stringResource(Res.string.diary_chart),
-                            modifier = Modifier.size(34.dp)
+                            modifier = Modifier.size(24.dp)
                         )
                     }
                 }
@@ -105,7 +108,8 @@ fun DiaryScreen(
         floatingActionButton = {
             LiquidFloatingActionButton(
                 onClick = {
-                    navController.navigate(
+                    navigator.navigateFromList(
+                        Screen.DiaryScreen,
                         Screen.DiaryDetailScreen()
                     )
                 },
@@ -118,79 +122,77 @@ fun DiaryScreen(
         if (entries.isEmpty) {
             NoEntriesMessage()
         }
-        Column(Modifier.padding(paddingValues).liquefiable(liquidState)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                IconButton(onClick = { orderSettingsVisible = !orderSettingsVisible }) {
-                    Icon(
-                        modifier = Modifier.size(25.dp),
-                        painter = painterResource(Res.drawable.ic_settings_sliders),
-                        contentDescription = stringResource(Res.string.order_by)
-                    )
-                }
-                IconButton(onClick = {
-                    navController.navigate(Screen.DiarySearchScreen)
-                }) {
-                    Icon(
-                        modifier = Modifier.size(25.dp),
-                        painter = painterResource(Res.drawable.ic_search),
-                        contentDescription = stringResource(Res.string.search)
-                    )
-                }
-            }
-            AnimatedVisibility(visible = orderSettingsVisible) {
-                DiarySettingsSection(
-                    uiState.entriesSortOrder,
-                    onOrderChange = {
-                        viewModel.onEvent(DiaryEvent.UpdateOrder(it))
-                    },
-                )
-            }
-            PagingLoadState(entries)
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(vertical = 12.dp),
-                modifier = Modifier.weight(1f)
-            ) {
-                if (uiState.entriesSortOrder is SortOrder.DateCreated) {
-                    val snapshot = entries.itemSnapshotList
-
-                    diaryItems(entries, 0, snapshot.placeholdersBefore, navController)
-
-                    var offset = snapshot.placeholdersBefore
-                    var loadedIndex = 0
-                    while (loadedIndex < snapshot.items.size) {
-                        val first = snapshot.items[loadedIndex]
-                        val day = first.createdDate.localDateTime.date
-
-                        var end = loadedIndex + 1
-                        while (end < snapshot.items.size && snapshot.items[end].createdDate.localDateTime.date == day) {
-                            end++
-                        }
-                        stickyHeader(key = "day-$day-${first.id}") {
-                            Text(
-                                text = formatter.formatDateForMapping(first.createdDate),
-                                style = MaterialTheme.typography.titleLarge,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.background)
-                                    .padding(bottom = 4.dp)
-                                    .padding(horizontal = 12.dp)
+        Column(Modifier.padding(paddingValues)) {
+            CollectionSearchBar(
+                label = stringResource(Res.string.search_diary),
+                filtersVisible = orderSettingsVisible,
+                liquidState = liquidState,
+                isScrolling = listState.isScrollInProgress,
+                onSearchClick = { navigator.navigateFromList(Screen.DiaryScreen, Screen.DiarySearchScreen) },
+                onFiltersClick = { orderSettingsVisible = !orderSettingsVisible },
+                modifier = Modifier.fillMaxSize()
+            ) { barTopPadding ->
+                val listTopPadding = if (orderSettingsVisible) 0.dp else barTopPadding
+                Column(Modifier.fillMaxSize()) {
+                    AnimatedVisibility(visible = orderSettingsVisible) {
+                        Box(Modifier.padding(top = barTopPadding)) {
+                            DiarySettingsSection(
+                                uiState.entriesSortOrder,
+                                onOrderChange = {
+                                    viewModel.onEvent(DiaryEvent.UpdateOrder(it))
+                                },
                             )
                         }
-
-                        diaryItems(entries, offset, end - loadedIndex, navController)
-
-                        offset += end - loadedIndex
-                        loadedIndex = end
                     }
+                    Box(
+                        Modifier.padding(top = if (entries.itemCount == 0 && !entries.isEmpty && !orderSettingsVisible) barTopPadding else 0.dp)
+                    ) {
+                        PagingLoadState(entries)
+                    }
+                    LazyColumn(
+                        state = listState,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(top = listTopPadding + 8.dp, bottom = 96.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        if (uiState.entriesSortOrder is SortOrder.DateCreated) {
+                            val snapshot = entries.itemSnapshotList
 
-                    diaryItems(entries, offset, snapshot.placeholdersAfter, navController)
-                } else {
-                    diaryItems(entries, 0, entries.itemCount, navController)
+                            diaryItems(entries, 0, snapshot.placeholdersBefore, navigator, selectedEntryId)
+
+                            var offset = snapshot.placeholdersBefore
+                            var loadedIndex = 0
+                            while (loadedIndex < snapshot.items.size) {
+                                val first = snapshot.items[loadedIndex]
+                                val day = first.createdDate.localDateTime.date
+
+                                var end = loadedIndex + 1
+                                while (end < snapshot.items.size && snapshot.items[end].createdDate.localDateTime.date == day) {
+                                    end++
+                                }
+                                stickyHeader(key = "day-$day-${first.id}") {
+                                    Text(
+                                        text = formatter.formatDateForMapping(first.createdDate),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(MaterialTheme.colorScheme.background)
+                                            .padding(horizontal = 20.dp, vertical = 12.dp)
+                                    )
+                                }
+
+                                diaryItems(entries, offset, end - loadedIndex, navigator, selectedEntryId)
+
+                                offset += end - loadedIndex
+                                loadedIndex = end
+                            }
+
+                            diaryItems(entries, offset, snapshot.placeholdersAfter, navigator, selectedEntryId)
+                        } else {
+                            diaryItems(entries, 0, entries.itemCount, navigator, selectedEntryId)
+                        }
+                    }
                 }
             }
         }
@@ -202,18 +204,27 @@ private fun LazyListScope.diaryItems(
     entries: LazyPagingItems<DiaryEntry>,
     offset: Int,
     count: Int,
-    navController: NavHostController,
+    navigator: Navigator,
+    selectedEntryId: String?,
 ) {
     val itemKey = entries.itemKey { it.id }
     items(count, key = { itemKey(offset + it) }) { index ->
         entries[offset + index]?.let { entry ->
             DiaryEntryItem(
-                modifier = Modifier.padding(horizontal = 12.dp),
+                modifier = Modifier.padding(horizontal = 16.dp),
                 entry = entry,
+                selected = entry.id == selectedEntryId,
                 timeText = LocalDateTimeFormatter.current.formatTime(entry.createdDate),
-                onClick = { navController.navigate(Screen.DiaryDetailScreen(entry.id)) }
+                onClick = {
+                    if (entry.id != selectedEntryId) {
+                        navigator.navigateFromList(
+                            Screen.DiaryScreen,
+                            Screen.DiaryDetailScreen(entry.id)
+                        )
+                    }
+                }
             )
-        } ?: PagingPlaceholder(Modifier.padding(horizontal = 12.dp))
+        } ?: PagingPlaceholder(Modifier.padding(horizontal = 16.dp))
     }
 }
 
@@ -296,7 +307,7 @@ fun NoEntriesMessage() {
         Text(
             text = stringResource(Res.string.no_entries_message),
             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-            color = Color.Gray,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(12.dp))

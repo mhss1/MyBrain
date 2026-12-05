@@ -76,7 +76,7 @@ class NoteFolderDetailsViewModel(
                     ),
                     getPreference(
                         intPreferencesKey(PrefsConstants.NOTE_VIEW_KEY),
-                        ItemView.LIST.value
+                        ItemView.GRID.value
                     ),
                 ) { order, view ->
                     val nextOrder = order.toSortOrder()
@@ -117,7 +117,7 @@ class NoteFolderDetailsViewModel(
 
     data class UiState(
         val folder: NoteFolder? = null,
-        val noteView: ItemView = ItemView.LIST,
+        val noteView: ItemView = ItemView.GRID,
         val notesSortOrder: SortOrder = SortOrder.DateModified(SortType.DESC),
         val navigateUp: Boolean = false,
         val snackbarHostState: SnackbarHostState = SnackbarHostState(),

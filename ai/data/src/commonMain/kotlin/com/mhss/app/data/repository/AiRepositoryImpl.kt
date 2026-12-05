@@ -21,6 +21,7 @@ import ai.koog.prompt.streaming.StreamFrame
 import com.mhss.app.data.EmptyAiClient
 import com.mhss.app.data.buildChatPrompt
 import com.mhss.app.data.buildChatSystemMessage
+import com.mhss.app.data.nano.GeminiNanoChatClient
 import com.mhss.app.data.nano.GeminiNanoException
 import com.mhss.app.data.nano.toAssistantResult
 import com.mhss.app.data.nowMillis
@@ -32,6 +33,7 @@ import com.mhss.app.data.tools.CalendarToolSet
 import com.mhss.app.data.tools.DiaryToolSet
 import com.mhss.app.data.tools.NoteToolSet
 import com.mhss.app.data.tools.TaskToolSet
+import com.mhss.app.data.tools.VisualizationToolSet
 import com.mhss.app.domain.MAX_CONSECUTIVE_TOOL_CALLS
 import com.mhss.app.domain.gemininano.GeminiNanoService
 import com.mhss.app.domain.gemininano.toGeminiNanoMode
@@ -50,32 +52,33 @@ import com.mhss.app.preferences.domain.use_case.GetPreferenceUseCase
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.io.IOException
 import org.koin.core.annotation.Factory
-import org.koin.core.annotation.Named
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 @Factory
 class AiRepositoryImpl(
     private val getPreferenceUseCase: GetPreferenceUseCase,
-    @Named("applicationScope") private val applicationScope: CoroutineScope,
     private val noteToolSet: NoteToolSet,
     private val taskToolSet: TaskToolSet,
     private val calendarToolSet: CalendarToolSet,
     private val diaryToolSet: DiaryToolSet,
     private val bookmarkToolSet: BookmarkToolSet,
+    private val visualizationToolSet: VisualizationToolSet,
     private val toolExecutor: AiToolExecutor,
-    private val geminiNanoService: GeminiNanoService
+    private val geminiNanoService: GeminiNanoService,
+    private val geminiNanoChatClient: GeminiNanoChatClient
 ) : AiRepository {
     private val toolRegistry = ToolRegistry {
+        tools(visualizationToolSet.tools)
         tools(noteToolSet.tools)
         tools(taskToolSet.tools)
         tools(calendarToolSet.tools)
@@ -83,25 +86,16 @@ class AiRepositoryImpl(
         tools(bookmarkToolSet.tools)
     }
     private val toolDescriptors = toolRegistry.tools.map { it.descriptor }
-    private var chatSystemMessage = ""
-    private var llmExecutor: PromptExecutor? = null
-    private var llModel: LLModel? = null
-    private var toolsEnabled: Boolean = false
-    private var selectedProvider: AiProvider = AiProvider.None
-    private var geminiNanoModel: String = AiProvider.GeminiNano.defaultModel.orEmpty()
-
-    init {
-        applicationScope.launch {
-            configureAiClient()
-        }
-    }
+    private val configurationMutex = Mutex()
+    private var configuredClient: ConfiguredAiClient? = null
 
     override fun sendPrompt(prompt: String): Flow<String> = flow {
-        if (selectedProvider == AiProvider.GeminiNano) {
+        val configured = ensureAiClientConfigured()
+        if (configured.configuration.provider == AiProvider.GeminiNano) {
             try {
                 geminiNanoService.sendPrompt(
                     prompt = prompt,
-                    mode = geminiNanoModel.toGeminiNanoMode()
+                    mode = configured.configuration.model.toGeminiNanoMode()
                 ).collect { chunk ->
                     emit(chunk)
                 }
@@ -115,8 +109,8 @@ class AiRepositoryImpl(
             return@flow
         }
 
-        val client = llmExecutor ?: throw AiRepositoryException(AssistantResult.OtherError("AI Client not initialized"))
-        val model = llModel ?: throw AiRepositoryException(AssistantResult.OtherError("Model not selected"))
+        val client = configured.executor ?: throw AiRepositoryException(AssistantResult.OtherError("AI Client not initialized"))
+        val model = configured.model ?: throw AiRepositoryException(AssistantResult.OtherError("Model not selected"))
 
         val llmPrompt = prompt("user_prompt", LLMParams()) {
             user(prompt)
@@ -140,79 +134,78 @@ class AiRepositoryImpl(
 
     @OptIn(InternalAgentToolsApi::class, ExperimentalUuidApi::class)
     override fun sendMessage(messages: List<AiMessage>): Flow<AiMessage> = flow {
-        if (selectedProvider == AiProvider.GeminiNano) {
-            try {
-                val result = geminiNanoService.sendMessage(
-                    messages = messages,
-                    systemMessage = chatSystemMessage.ifBlank { buildChatSystemMessage(false) },
-                    mode = geminiNanoModel.toGeminiNanoMode()
-                )
-                emit(
-                    AiMessage.AssistantMessage(
-                        uuid = Uuid.generateV7().toString(),
-                        content = result,
-                        time = nowMillis()
-                    )
-                )
-            } catch (e: GeminiNanoException) {
-                throw AiRepositoryException(e.toAssistantResult())
-            } catch (e: Exception) {
-                e.printStackTrace()
-                throw AiRepositoryException(AssistantResult.OtherError(e.message))
-            }
-            return@flow
-        }
-
-        val model =
-            llModel ?: throw AiRepositoryException(AssistantResult.OtherError("Model not selected"))
-        val executor = llmExecutor
-            ?: throw AiRepositoryException(AssistantResult.OtherError("AI Client not initialized"))
-
+        val configured = ensureAiClientConfigured()
+        val selectedProvider = configured.configuration.provider
+        val geminiNanoMode = configured.configuration.model.toGeminiNanoMode()
         var currentMessages = messages
         var consecutiveToolCalls = 0
 
         try {
+            val useTools = configured.configuration.toolsEnabled && (
+                selectedProvider != AiProvider.GeminiNano ||
+                    geminiNanoService.supportsTools(geminiNanoMode)
+                )
+            val systemMessage = if (selectedProvider == AiProvider.GeminiNano) {
+                buildChatSystemMessage(useTools)
+            } else {
+                configured.systemMessage
+            }
             do {
                 if (consecutiveToolCalls >= MAX_CONSECUTIVE_TOOL_CALLS) {
                     throw AiRepositoryException(AssistantResult.ToolCallLimitExceeded)
                 }
 
-                val result = executor.execute(
-                    prompt = currentMessages.buildChatPrompt(chatSystemMessage),
-                    model = model,
-                    tools = if (toolsEnabled) toolDescriptors else emptyList()
-                )
-
-                val toolCalls = result.parts.filterIsInstance<MessagePart.Tool.Call>()
-                val assistantMessage = result
-                    .takeIf { it.textContent().isNotBlank() }
-                    ?.toNewAssistantMessage()
-
-                if (toolCalls.isEmpty()) {
-                    assistantMessage?.let { emit(it) }
-                    break
+                val tools = if (useTools) toolDescriptors else emptyList()
+                val result = if (selectedProvider == AiProvider.GeminiNano) {
+                    geminiNanoChatClient.sendMessage(
+                        messages = currentMessages,
+                        systemMessage = systemMessage,
+                        mode = geminiNanoMode,
+                        tools = tools
+                    )
+                } else {
+                    val model = configured.model
+                        ?: throw AiRepositoryException(AssistantResult.OtherError("Model not selected"))
+                    val executor = configured.executor
+                        ?: throw AiRepositoryException(AssistantResult.OtherError("AI Client not initialized"))
+                    val prompt = currentMessages.buildChatPrompt(systemMessage, provider = selectedProvider)
+                    executor.execute(prompt = prompt, model = model, tools = tools)
                 }
+
+                val toolCalls = if (useTools) result.parts.filterIsInstance<MessagePart.Tool.Call>() else emptyList()
+                val assistantMessage = result.toNewAssistantMessage()
+                    .takeIf { it.content.isNotBlank() }
+
+                if (assistantMessage != null) {
+                    emit(assistantMessage)
+                    currentMessages = currentMessages + assistantMessage
+                }
+                if (toolCalls.isEmpty()) break
 
                 consecutiveToolCalls++
 
-                val thoughtSignatures = toolExecutor.extractThoughtSignatures(result.parts)
+                val toolReasoning = toolExecutor.extractToolReasoning(result.parts)
+                val batchId = assistantMessage?.uuid ?: Uuid.generateV7().toString()
                 val toolCallMessages = toolCalls.map { toolCall ->
                     val toolCallMessageResult = toolExecutor.executeToolCall(toolCall, toolRegistry)
-                    toolCall.toAiMessage(toolCallMessageResult, thoughtSignatures[toolCall]).also {
+                    toolCallMessageResult.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+                    toolCall.toAiMessage(
+                        toolCallMessageResult,
+                        toolReasoning[toolCall],
+                        batchId,
+                        selectedProvider.id
+                    ).also {
                         emit(it)
                     }
                 }
 
                 currentMessages = currentMessages + toolCallMessages
 
-                if (assistantMessage != null) {
-                    emit(assistantMessage)
-                    currentMessages = currentMessages + assistantMessage
-                }
-
             } while (toolCalls.isNotEmpty())
         } catch (e: AiRepositoryException) {
             throw e
+        } catch (e: GeminiNanoException) {
+            throw AiRepositoryException(e.toAssistantResult())
         } catch (e: LLMClientException) {
             e.printStackTrace()
             throw AiRepositoryException(AssistantResult.OtherError(e.message))
@@ -226,68 +219,52 @@ class AiRepositoryImpl(
         }
     }.flowOn(Dispatchers.IO)
 
-    private suspend fun configureAiClient() {
-        val aiProvider = getPreferenceUseCase(
-            intPreferencesKey(AI_PROVIDER_KEY),
-            AiProvider.None.id
-        ).first().toAiProvider()
+    private suspend fun ensureAiClientConfigured() = configurationMutex.withLock {
+        val provider = getPreferenceUseCase(intPreferencesKey(AI_PROVIDER_KEY), AiProvider.None.id)
+            .first().toAiProvider()
+        val enabled = getPreferenceUseCase(booleanPreferencesKey(AI_TOOLS_ENABLED_KEY), false).first()
+        val model = provider.modelPref?.let {
+            getPreferenceUseCase(stringPreferencesKey(it), provider.defaultModel.orEmpty()).first()
+        }.orEmpty()
+        val key = provider.keyPref?.let {
+            getPreferenceUseCase(stringPreferencesKey(it), "").first()
+        }.orEmpty()
+        val url = provider.customUrlPref?.takeIf { provider.supportsCustomUrl }?.let {
+            getPreferenceUseCase(stringPreferencesKey(it), "").first()
+        }.orEmpty()
+        val requested = AiClientConfiguration(provider, enabled, model, key, url)
+        configuredClient?.takeIf { it.configuration == requested }?.let { return@withLock it }
 
-        if (aiProvider == AiProvider.None) {
-            llmExecutor = null
-            llModel = null
-            chatSystemMessage = ""
-            return
+        if (provider == AiProvider.GeminiNano) {
+            geminiNanoService.warmup(model.toGeminiNanoMode())
         }
+        val newModel = model.takeIf {
+            it.isNotBlank() && provider != AiProvider.None && provider != AiProvider.GeminiNano
+        }?.toLLModel(provider, withTools = enabled)
+        val newExecutor = newModel?.let { provider.getExecutor(key, url, it) }
 
-        val toolsEnabledPreferenceValue = getPreferenceUseCase(
-            booleanPreferencesKey(AI_TOOLS_ENABLED_KEY),
-            false
-        ).first()
-
-        selectedProvider = aiProvider
-        toolsEnabled = toolsEnabledPreferenceValue && aiProvider != AiProvider.GeminiNano
-
-        val model = getPreferenceUseCase(
-            stringPreferencesKey(aiProvider.modelPref ?: ""),
-            aiProvider.defaultModel.orEmpty()
-        ).first()
-
-        if (aiProvider == AiProvider.GeminiNano) {
-            geminiNanoModel = model
-            llmExecutor = null
-            llModel = null
-            chatSystemMessage = buildChatSystemMessage(false)
-            geminiNanoService.warmup(geminiNanoModel.toGeminiNanoMode())
-            return
-        }
-
-        val key = getPreferenceUseCase(
-            stringPreferencesKey(aiProvider.keyPref ?: "none"),
-            ""
-        ).first()
-
-        val customUrlPref = aiProvider.customUrlPref
-        val customUrl = if (aiProvider.supportsCustomUrl && customUrlPref != null) {
-            getPreferenceUseCase(
-                stringPreferencesKey(customUrlPref),
-                ""
-            ).first()
-        } else {
-            ""
-        }
-
-        llModel = if (model.isNotBlank()) {
-            model.toLLModel(aiProvider, withTools = toolsEnabled)
-        } else {
-            null
-        }
-
-        llmExecutor = llModel?.let {
-            aiProvider.getExecutor(key, customUrl, it)
-        }
-
-        chatSystemMessage = buildChatSystemMessage(toolsEnabled)
+        ConfiguredAiClient(
+            configuration = requested,
+            model = newModel,
+            executor = newExecutor,
+            systemMessage = buildChatSystemMessage(enabled)
+        ).also { configuredClient = it }
     }
+
+    private data class ConfiguredAiClient(
+        val configuration: AiClientConfiguration,
+        val model: LLModel?,
+        val executor: PromptExecutor?,
+        val systemMessage: String,
+    )
+
+    private data class AiClientConfiguration(
+        val provider: AiProvider,
+        val toolsEnabled: Boolean,
+        val model: String,
+        val key: String,
+        val customUrl: String
+    )
 
 }
 

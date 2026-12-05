@@ -4,14 +4,11 @@ import com.mhss.app.datetime.LocalDateTimeFormatter
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mhss.app.domain.MONTH_GRID_CELL_COUNT
+import com.mhss.app.domain.model.CalendarDay
 import com.mhss.app.presentation.model.CalendarMonth
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
@@ -125,44 +123,48 @@ fun MonthlyCalendar(
                 }
             }
 
-            if (monthData != null) {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(weekDays.size),
-                    modifier = Modifier.fillMaxWidth(),
-                    userScrollEnabled = false,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    contentPadding = PaddingValues(2.dp)
-                ) {
-                    items(
-                        items = monthData.days,
-                        key = { it.date.toEpochDays() }
-                    ) { day ->
-                        CalendarDayCell(
-                            day = day,
-                            isSelected = day.date == selectedDate,
-                            isToday = day.date == today,
-                            onDaySelected = {
-                                onDaySelected(it.date)
-                                if (!it.isCurrentMonth) {
-                                    scope.launch {
-                                        if (it.date.yearMonth < month) pagerState.animateScrollToPage(page - 1)
-                                        else pagerState.animateScrollToPage(page + 1)
-                                    }
-                                }
-                            }
-                        )
+            MonthDaysGrid(
+                days = monthData?.days.orEmpty(),
+                selectedDate = selectedDate,
+                today = today,
+                onDaySelected = { day ->
+                    onDaySelected(day.date)
+                    if (!day.isCurrentMonth) {
+                        scope.launch {
+                            if (day.date.yearMonth < month) pagerState.animateScrollToPage(page - 1)
+                            else pagerState.animateScrollToPage(page + 1)
+                        }
                     }
                 }
-            } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(weekDays.size),
-                    modifier = Modifier.fillMaxWidth(),
-                    userScrollEnabled = false,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(2.dp)
-                ) {
-                    items(MONTH_GRID_CELL_COUNT) {
-                        EmptyCalendarDayCell()
+            )
+        }
+    }
+}
+
+@Composable
+private fun MonthDaysGrid(
+    days: List<CalendarDay>,
+    selectedDate: LocalDate,
+    today: LocalDate,
+    onDaySelected: (CalendarDay) -> Unit
+) {
+    val daysPerWeek = ALL_WEEK_DAYS.size
+    Column(Modifier.fillMaxWidth().padding(2.dp)) {
+        repeat(MONTH_GRID_CELL_COUNT / daysPerWeek) { row ->
+            Row(Modifier.fillMaxWidth()) {
+                repeat(daysPerWeek) { column ->
+                    val day = days.getOrNull(row * daysPerWeek + column)
+                    Box(Modifier.weight(1f)) {
+                        if (day == null) {
+                            EmptyCalendarDayCell()
+                        } else {
+                            CalendarDayCell(
+                                day = day,
+                                isSelected = day.date == selectedDate,
+                                isToday = day.date == today,
+                                onDaySelected = onDaySelected
+                            )
+                        }
                     }
                 }
             }

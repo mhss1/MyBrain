@@ -226,7 +226,8 @@ private class FakePagingCalendarRepository(
     override suspend fun getEvents(
         excludedCalendars: List<Int>,
         until: Long?,
-        limit: Int?
+        limit: Int?,
+        endsAfter: Long?
     ): List<CalendarEvent> = unsupported()
 
     override suspend fun searchEventsByTitleWithinRange(

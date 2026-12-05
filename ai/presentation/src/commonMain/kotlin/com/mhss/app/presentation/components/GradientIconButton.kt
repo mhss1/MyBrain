@@ -20,13 +20,13 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
-import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.mhss.app.ui.Res
 import com.mhss.app.ui.gradientBrushColor
 import com.mhss.app.ui.ic_summarize
 import com.mhss.app.ui.theme.MyBrainTheme
+import org.jetbrains.compose.resources.painterResource
 
 @Composable
 fun GradientIconButton(
@@ -41,7 +41,7 @@ fun GradientIconButton(
     OutlinedButton(
         modifier = modifier,
         onClick = onClick,
-        contentPadding = PaddingValues(horizontal = 8.dp),
+        contentPadding = PaddingValues(horizontal = 6.dp),
         border = BorderStroke(
             2.dp,
             gradientBrush
