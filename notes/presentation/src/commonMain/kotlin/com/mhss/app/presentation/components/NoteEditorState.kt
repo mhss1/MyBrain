@@ -9,6 +9,8 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 
@@ -18,6 +20,13 @@ class NoteEditorState(initialContent: String, initialSelection: TextRange = Text
     var value by mutableStateOf(TextFieldValue(initialContent, initialSelection))
         private set
     var isFocused by mutableStateOf(false)
+    var textLayoutResult: TextLayoutResult? = null
+
+    fun cursorRect(): Rect? {
+        val layout = textLayoutResult ?: return null
+        val cursorOffset = value.selection.max.coerceIn(0, layout.layoutInput.text.length)
+        return layout.getCursorRect(cursorOffset)
+    }
 
     fun updateValue(updated: TextFieldValue): String {
         value = continueNoteList(value, updated)

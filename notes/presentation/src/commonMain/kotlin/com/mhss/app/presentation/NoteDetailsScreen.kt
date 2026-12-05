@@ -98,6 +98,7 @@ import com.mhss.app.util.clipboard.copyText
 import com.mikepenz.markdown.coil2.Coil2ImageTransformerImpl
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.model.markdownDimens
+import com.mikepenz.markdown.model.parseMarkdown
 import io.github.fletchmckee.liquid.liquefiable
 import io.github.fletchmckee.liquid.rememberLiquidState
 import kotlinx.coroutines.delay
@@ -321,7 +322,7 @@ fun NoteDetailsScreen(
             if (readingMode)
                 SelectionContainer {
                     Markdown(
-                        content = content.withHardLineBreaks(),
+                        state = remember(content) { parseMarkdown(content.withHardLineBreaks()) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 8.dp),

@@ -4,8 +4,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import com.mikepenz.markdown.m3.markdownTypography
+import com.mikepenz.markdown.model.MarkdownTypography
 
 
 /**
@@ -84,24 +88,41 @@ private fun String.isTableLineAt(start: Int, end: Int): Boolean {
 }
 
 @Composable
-fun defaultMarkdownTypography() = markdownTypography(
-    text = MaterialTheme.typography.bodyMedium,
-    bullet = MaterialTheme.typography.bodyMedium,
-    ordered = MaterialTheme.typography.bodyMedium,
-    list = MaterialTheme.typography.bodyMedium,
-    code = MaterialTheme.typography.bodyMedium,
-    h1 = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
-    h2 = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-    h3 = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-    h4 = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-    h5 = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-    h6 = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-    textLink = TextLinkStyles(
-        MaterialTheme.typography.bodyMedium.copy(
-            fontWeight = FontWeight.Bold,
-            color = Color.Blue
-        ).toSpanStyle()
-    ),
+fun defaultMarkdownTypography(): MarkdownTypography {
+    val typography = MaterialTheme.typography
+    val body = typography.bodyMedium.withContentDirection()
+    return markdownTypography(
+        text = body,
+        bullet = body,
+        ordered = body,
+        list = body,
+        code = body,
+        paragraph = typography.bodyLarge.withContentDirection(),
+        quote = typography.bodyMedium.copy(
+            fontStyle = FontStyle.Italic,
+            textDirection = TextDirection.Content
+        ),
+        alertTitle = typography.bodyLarge.toMarkdownHeading(),
+        h1 = typography.headlineLarge.toMarkdownHeading(),
+        h2 = typography.headlineMedium.toMarkdownHeading(),
+        h3 = typography.headlineSmall.toMarkdownHeading(),
+        h4 = typography.titleLarge.toMarkdownHeading(),
+        h5 = typography.titleMedium.toMarkdownHeading(),
+        h6 = typography.titleSmall.toMarkdownHeading(),
+        textLink = TextLinkStyles(
+            body.copy(
+                fontWeight = FontWeight.Bold,
+                color = Color.Blue
+            ).toSpanStyle()
+        ),
+    )
+}
+
+private fun TextStyle.withContentDirection() = copy(textDirection = TextDirection.Content)
+
+private fun TextStyle.toMarkdownHeading() = copy(
+    fontWeight = FontWeight.Bold,
+    textDirection = TextDirection.Content
 )
 
 

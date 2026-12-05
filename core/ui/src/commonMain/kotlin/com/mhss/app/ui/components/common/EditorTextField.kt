@@ -11,8 +11,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -31,7 +33,7 @@ fun EditorTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = placeholder },
-        textStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface),
+        textStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface, textDirection = TextDirection.Content),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         minLines = minLines,
         readOnly = readOnly,
@@ -49,16 +51,18 @@ fun EditorTextField(
         lineHeight = MaterialTheme.typography.bodyLarge.fontSize * 1.6f
     ),
     minLines: Int = 1,
-    readOnly: Boolean = false
+    readOnly: Boolean = false,
+    onTextLayout: (TextLayoutResult) -> Unit = {}
 ) {
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = placeholder },
-        textStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface),
+        textStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface, textDirection = TextDirection.Content),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         minLines = minLines,
         readOnly = readOnly,
+        onTextLayout = onTextLayout,
         decorationBox = { EditorDecorationBox(value.text, placeholder, textStyle, it) }
     )
 }
